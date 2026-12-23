@@ -544,6 +544,7 @@ fn side_padding(ui: &egui::Ui) -> i8 {
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        #[cfg(debug_assertions)]
         ctx.set_debug_on_hover(self.debug_hover);
         crate::lang::set_lang(crate::lang::from_code(&self.project.settings.language));
         widgets::set_dark(self.project.settings.dark_mode);
