@@ -509,6 +509,47 @@ impl App {
         }
         ui.add_space(10.0);
         let before = self.project.settings.clone();
+        if residency != "SK" {
+            fieldset(ui, t("Daňovník"), |ui| {
+                ui.add_space(3.0);
+                ui.label(RichText::new(t("Daňová rezidencia")).size(12.0).strong());
+                egui::ComboBox::from_id_salt("residency-other")
+                    .selected_text(taxmath_core::countries::label(&self.project.settings.residency))
+                    .width(ui.available_width())
+                    .show_ui(ui, |ui| {
+                        for country in taxmath_core::countries::all() {
+                            ui.selectable_value(
+                                &mut self.project.settings.residency,
+                                country.code.clone(),
+                                format!("{} ({})", country.name, country.code),
+                            );
+                        }
+                    });
+                ui.add_space(5.0);
+                ui.label(RichText::new(t("Jazyk aplikácie")).size(12.0).strong());
+                egui::ComboBox::from_id_salt("language-other")
+                    .selected_text(if self.project.settings.language == "sk" {
+                        "Slovenčina"
+                    } else {
+                        "English"
+                    })
+                    .width(ui.available_width())
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(&mut self.project.settings.language, "en".to_owned(), "English");
+                        ui.selectable_value(
+                            &mut self.project.settings.language,
+                            "sk".to_owned(),
+                            "Slovenčina",
+                        );
+                    });
+            });
+            ui.add_space(12.0);
+            country_rules_panel(ui, &residency);
+            if self.project.settings != before {
+                self.changed();
+            }
+            return;
+        }
         ui.columns(2, |columns| {
             let (first, second) = columns.split_at_mut(1);
             let left = &mut first[0];
