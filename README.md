@@ -65,6 +65,7 @@ amounts), not real user data.
 - **Excel export** — supporting worksheets (summary, return lines, disposals,
   dividends, per-country credit, warnings); text from statements is escaped so
   it cannot run as a formula.
+- **Update from GitHub** button in the header — downloads the latest repo files and keeps personal data untouched; restart the app after updating.
 - **Dark/light theme**, **English/Slovak UI** (English default), **file logs**
   in `logs/taxmath.log` and a diagnostics panel.
 - **Privacy** — all data stays in local files; see [docs/PRIVACY.md](docs/PRIVACY.md).

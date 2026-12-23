@@ -171,3 +171,14 @@ def test_agent_endpoint_and_document_reading(tmp_path):
     document = tmp_path / "poznamka.md"
     document.write_text("# Poznámka\nAhoj", encoding="utf-8")
     assert read_document(document) == "# Poznámka\nAhoj"
+
+
+def test_update_helper_rejects_unsafe_paths():
+    from run_update import safe_relative
+
+    assert safe_relative("crates/core/src/lib.rs") == Path("crates") / "core" / "src" / "lib.rs"
+    assert safe_relative("../evil.txt") is None
+    assert safe_relative("/etc/passwd") is None
+    assert safe_relative("C:/Windows/evil.dll") is None
+    assert safe_relative("data/secret.json") is None
+    assert safe_relative("python/.venv/pyvenv.cfg") is None

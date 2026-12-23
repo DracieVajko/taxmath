@@ -5,6 +5,15 @@
 > and may be wrong. Always check the result against the law, official guidance
 > or a tax adviser before filing.
 
+## Updates
+
+The **Update from GitHub** button in the header downloads the latest source
+files from `https://github.com/DracieVajko/taxmath` and updates the application
+folder. Personal files (projects, statements, `data/`, `logs/`, Python venv)
+are untouched. When git is available it uses `git pull --ff-only`, otherwise
+it downloads the repository ZIP and replaces only repository files. Restart
+the app after updating.
+
 ## Quick start
 
 1. Open the app and choose **Statements → Add more statements** (or drop

@@ -99,6 +99,13 @@ pub fn download_rates(target: &Path) -> Result<(), BridgeError> {
     run("run_rates.py", &[target], b"").map(drop)
 }
 
+/// Aktualizuje zdrojové súbory aplikácie z GitHub repozitára.
+pub fn update(root: &Path) -> Result<String, BridgeError> {
+    let output = run("run_update.py", &[root], b"")?;
+    let message = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+    if message.is_empty() { Ok("Aktualizácia dokončená.".to_owned()) } else { Ok(message) }
+}
+
 /// Pošle otázku asistentovi na nakonfigurovaný OpenAI-kompatibilný endpoint.
 /// Sieť volá iba používateľ, keď stlačí Poslať.
 pub fn chat(request_json: &[u8]) -> Result<String, BridgeError> {

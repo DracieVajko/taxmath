@@ -11,6 +11,7 @@ pub enum Done {
     Rates(Result<PathBuf, String>),
     Exported(Result<PathBuf, String>),
     Chat(Result<String, String>),
+    Update(Result<String, String>),
 }
 
 pub struct Jobs {
@@ -57,6 +58,10 @@ impl Jobs {
 
     pub fn download_rates(&mut self, ctx: &egui::Context) {
         self.spawn(ctx, || Done::Rates(download_rates()));
+    }
+
+    pub fn update(&mut self, ctx: &egui::Context, root: PathBuf) {
+        self.spawn(ctx, move || Done::Update(importer::update(&root).map_err(|e| e.to_string())));
     }
 
     pub fn ask(&mut self, ctx: &egui::Context, request_json: Vec<u8>) {

@@ -259,6 +259,14 @@ impl App {
                     self.chat_waiting = false;
                     self.fail(format!("Asistent: {error}"));
                 }
+                Done::Update(Ok(message)) => {
+                    taxmath_core::log_info!("Aktualizácia: {message}");
+                    self.ok(message);
+                }
+                Done::Update(Err(error)) => {
+                    taxmath_core::log_error!("Aktualizácia zlyhala: {error}");
+                    self.fail(format!("{}: {error}", t("Aktualizácia zlyhala")));
+                }
                 Done::Rates(Err(error)) | Done::Exported(Err(error)) => self.fail(error),
             }
         }
@@ -362,6 +370,20 @@ impl App {
                     && let Some(path) = rfd::FileDialog::new().add_filter("Projekt", &["json"]).pick_file()
                 {
                     self.open(&path);
+                }
+                if ui
+                    .add_enabled(
+                        !self.jobs.busy(),
+                        egui::Button::new(
+                            RichText::new(format!("↻ {}", t("Aktualizovať z GitHubu"))).size(12.5),
+                        )
+                        .corner_radius(8),
+                    )
+                    .on_hover_text(t("Stiahne najnovšiu verziu z GitHubu a prepíše súbory aplikácie. Osobné dáta ostávajú nedotknuté."))
+                    .clicked()
+                {
+                    let root = std::env::current_dir().unwrap_or_default();
+                    self.jobs.update(ui.ctx(), root);
                 }
                 if widgets::theme_button(ui, self.project.settings.dark_mode) {
                     self.toggle_theme(ui.ctx());

@@ -470,6 +470,14 @@ const PAIRS: &[(&str, &str)] = &[
         "Experimentálny nástroj – nie je daňové poradenstvo. Plne overené sú zatiaľ iba pravidlá pre slovenskú rezidenciu; ostatné krajiny sú AI research a môžu byť nesprávne.",
         "Experimental tool – not tax advice. Only Slovak residency rules are implemented; other countries are AI research and may be wrong.",
     ),
+    ("Aktualizovať z GitHubu", "Update from GitHub"),
+    ("Aktualizácia zlyhala", "Update failed"),
+    (
+        "Stiahne najnovšiu verziu z GitHubu a prepíše súbory aplikácie. Osobné dáta ostávajú nedotknuté.",
+        "Downloads the latest version from GitHub and replaces the application files. Personal data stays untouched.",
+    ),
+    ("Aktualizácia dokončená.", "Update finished."),
+    ("Skontrolovať aktualizáciu", "Check for update"),
 ];
 
 fn catalog() -> &'static std::collections::HashMap<&'static str, &'static str> {
