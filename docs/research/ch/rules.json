@@ -1,0 +1,138 @@
+{
+  "country": "ch",
+  "name": "Switzerland",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://www.estv.admin.ch/estv/en/home/federal-direct-tax/information/swiss-tax-system/dossier-tax-information.html",
+      "title": "Swiss tax system – dossier on income tax",
+      "publisher": "Swiss Federal Tax Administration (ESTV)",
+      "article": "DBG Art.16(3), private movable-capital gains exempt; Art.18 professional income",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://www.estv.admin.ch/dam/estv/de/dokumente/estv/steuersystem/dossier-steuerinformationen/d/d-einkommenssteuer-natuerlicher-personen-gesamter-text.pdf.download.pdf/d-einkommenssteuer-natuerlicher-personen-gesamter-text.pdf",
+      "title": "Income tax on natural persons – complete dossier",
+      "publisher": "Swiss Federal Tax Administration (ESTV)",
+      "article": "Private capital gains and professional securities trader criteria; PDF page around 47",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "separate",
+    "time_test": {
+      "exists": false,
+      "days": null,
+      "applies_to": null
+    }
+  },
+  "loss_offset": {
+    "same_category_only": false,
+    "against_other_capital_income": false,
+    "against_ordinary_income": false,
+    "carry_forward_years": 0,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": 0,
+    "currency": "CHF",
+    "applies_to": "Not applicable for private tax-exempt capital gains."
+  },
+  "rates": {
+    "capital_gains_pct": [
+      {
+        "up_to": null,
+        "rate_pct": 0
+      }
+    ],
+    "income_tax_pct": null,
+    "surtax_pct": null,
+    "social_pct": 0,
+    "health_pct": 0,
+    "local_tax": "Cantonal and communal wealth tax on year-end securities value may apply; not a capital-gains tax.",
+    "notes": "Private capital gains exempt; professional securities dealing is self-employment/business income. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "No Swiss income-tax withholding on ordinary private secondary-market share sale gains; foreign withholding and dividend taxes are separate.",
+    "broker_reporting": "No Swiss income-tax withholding on ordinary private secondary-market share sale gains; foreign withholding and dividend taxes are separate."
+  },
+  "wash_sale": {
+    "rule_exists": null,
+    "window_days": null,
+    "replacement_assets": "No statutory wash-sale rule for private tax-exempt gains identified; professional-trader classification and anti-abuse remain relevant.",
+    "consequence": null
+  },
+  "harvesting": {
+    "deadline": "Annual cantonal tax return; report securities for wealth-tax purposes and disclose income as required by canton.",
+    "trade_vs_settlement": null,
+    "cost_basis_methods": null,
+    "reporting_forms": [],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": "Swiss securities transfer stamp duty may apply when a Swiss securities dealer intermediates a transaction: generally 0.075% Swiss and 0.15% foreign securities, subject to exemptions and dealer status.",
+    "transaction_tax": "Federal securities transfer stamp duty (Umsatzabgabe) is transaction-level; not a private capital-gains tax.",
+    "exit_tax": null
+  },
+  "worked_examples": [
+    "No loss sale: for a private investor, a 1,980 EUR-equivalent gain on movable private assets such as shares is generally exempt from federal and cantonal income tax; cantonal wealth tax may still apply to the year-end holding.",
+    "Loss sale: private capital losses are generally not deductible, so the 1,000 loss does not reduce taxable income. The gain remains tax-exempt for a private investor.",
+    "Loss larger than gains: a 1,000 EUR-equivalent net private capital loss is generally not carried to offset other income. If classified as professional securities trading, a different business-income result may apply.",
+    "365 vs 366 days: no general holding-period test for private share gains; classification as private vs professional is more important than lot age."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "For the stated non-professional profile, private gains are generally exempt; the critical risk is reclassification as a professional securities trader.",
+      "The source PDF needs direct page screenshot and full text review before production; current profile is summary-level.",
+      "Private loss deductions are generally not available against taxable income.",
+      "canton-specific wealth tax",
+      "stamp-duty exemptions",
+      "professional trader classification facts",
+      "source PDF page-level verification"
+    ]
+  },
+  "confidence": {
+    "overall": "medium",
+    "unverified": [
+      "canton-specific wealth tax",
+      "stamp-duty exemptions",
+      "professional trader classification facts",
+      "source PDF page-level verification"
+    ]
+  },
+  "open_questions": [
+    "Confirm cantonal implementation and 2026 wealth tax by canton of residence.",
+    "Confirm all applicable Circular No.36 safe-harbour criteria and whether failure automatically means professional status (it does not necessarily).",
+    "Confirm federal/cantonal stamp-duty exemptions, including foreign brokers and qualifying securities dealers.",
+    "Confirm exit tax, migration and professional trader treatment.",
+    "Check ETF legal form and foreign tax credit separately.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

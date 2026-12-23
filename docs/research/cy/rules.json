@@ -1,0 +1,133 @@
+{
+  "country": "cy",
+  "name": "Cyprus",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://www.gov.cy/mof/en/documents/tax-incentives/",
+      "title": "Tax Incentives",
+      "publisher": "Cyprus Ministry of Finance",
+      "article": "Exemption of profits from disposal of securities/titles",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://www.cysec.gov.cy/CMSPages/GetFile.aspx?guid=5dea6995-5554-491e-94ce-3f326d75371d",
+      "title": "Tax guide / definition of titles",
+      "publisher": "Cyprus Securities and Exchange Commission",
+      "article": "Income Tax Law 118(I)/2002, Art.2 definition of titles",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "separate",
+    "time_test": {
+      "exists": false,
+      "days": null,
+      "applies_to": null
+    }
+  },
+  "loss_offset": {
+    "same_category_only": null,
+    "against_other_capital_income": null,
+    "against_ordinary_income": false,
+    "carry_forward_years": null,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": 0,
+    "currency": "EUR",
+    "applies_to": "No personal annual allowance relevant to qualifying title disposals; exempt by asset classification."
+  },
+  "rates": {
+    "capital_gains_pct": [
+      {
+        "up_to": null,
+        "rate_pct": 0
+      }
+    ],
+    "income_tax_pct": null,
+    "surtax_pct": null,
+    "social_pct": 0,
+    "health_pct": 0,
+    "local_tax": null,
+    "notes": "Exempt capital gain on qualifying titles; Cyprus CGT principally applies to Cyprus immovable property and certain property-rich entities. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "Ordinary qualifying title disposal gains generally have no Cyprus capital-gains withholding; other tax regimes and non-resident source-country withholding remain separate.",
+    "broker_reporting": "Ordinary qualifying title disposal gains generally have no Cyprus capital-gains withholding; other tax regimes and non-resident source-country withholding remain separate."
+  },
+  "wash_sale": {
+    "rule_exists": null,
+    "window_days": null,
+    "replacement_assets": "No statutory retail wash-sale window verified.",
+    "consequence": null
+  },
+  "harvesting": {
+    "deadline": "No Cyprus income tax return reporting for fully exempt qualifying share gains identified; non-resident/source reporting and other disclosures require checking.",
+    "trade_vs_settlement": null,
+    "cost_basis_methods": null,
+    "reporting_forms": [],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": "Cyprus stamp duty may apply to certain documents/transactions; coverage of exchange-traded securities not verified.",
+    "transaction_tax": null,
+    "exit_tax": "No individual securities exit tax verified."
+  },
+  "worked_examples": [
+    "No loss sale: if stock X is a qualifying “title” under Income Tax Law Art.2, the €1,980 disposal gain is exempt; Cyprus income tax on that gain = €0.",
+    "Loss sale: if both shares qualify as exempt titles, neither the gain nor the loss enters a taxable CGT computation. Loss deduction for exempt titles is not established and must not be used to reduce taxable gains elsewhere.",
+    "Loss larger than gains: if both assets are qualifying titles, both disposals remain outside taxable income; no tax-loss carry asset should be created without explicit statutory authority.",
+    "365 vs 366 days: qualifying title gains are generally exempt without a holding-period test; classification of ETF units remains essential."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "The official Ministry tax-incentive page confirms the exemption for profits from disposal of securities/titles.",
+      "Do not automatically classify every ETF as a share/title; inspect legal form and prospectus.",
+      "ETF unit qualification",
+      "loss treatment for non-qualifying assets",
+      "reporting and exit rules"
+    ]
+  },
+  "confidence": {
+    "overall": "medium",
+    "unverified": [
+      "ETF unit qualification",
+      "loss treatment for non-qualifying assets",
+      "reporting and exit rules"
+    ]
+  },
+  "open_questions": [
+    "Confirm current 2026 Art.2 definition of titles and whether listed ETF units, UCITS units and foreign ETF legal wrappers qualify.",
+    "Confirm losses on exempt titles are non-deductible and treatment of taxable non-title disposal gains.",
+    "Confirm source-country tax and any Cyprus reporting/foreign asset disclosures.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

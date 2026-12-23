@@ -1,0 +1,136 @@
+{
+  "country": "fi",
+  "name": "Finland",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://www.vero.fi/en/individuals/property/investments/selling-shares/",
+      "title": "Selling shares",
+      "publisher": "Finnish Tax Administration (Vero)",
+      "article": "Gain calculation, €1,000 gross sales threshold, tax rates, losses, five-year carry-forward and FIFO",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "separate",
+    "time_test": {
+      "exists": false,
+      "days": null,
+      "applies_to": null
+    }
+  },
+  "loss_offset": {
+    "same_category_only": true,
+    "against_other_capital_income": true,
+    "against_ordinary_income": false,
+    "carry_forward_years": 5,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": 1000,
+    "currency": "EUR",
+    "applies_to": "Gross annual sales-price threshold for certain property disposals; not a €1,000 net gain exemption."
+  },
+  "rates": {
+    "capital_gains_pct": [
+      {
+        "up_to": 30000,
+        "rate_pct": 30
+      },
+      {
+        "up_to": null,
+        "rate_pct": 34
+      }
+    ],
+    "income_tax_pct": null,
+    "surtax_pct": null,
+    "social_pct": 0,
+    "health_pct": 0,
+    "local_tax": null,
+    "notes": "Capital income under Income Tax Act; progressive two-rate capital-income schedule. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "Finnish brokers may withhold/pay tax on certain domestic income, but share-sale gains are generally self-reported; foreign broker transactions reported by taxpayer.",
+    "broker_reporting": "Finnish brokers may withhold/pay tax on certain domestic income, but share-sale gains are generally self-reported; foreign broker transactions reported by taxpayer."
+  },
+  "wash_sale": {
+    "rule_exists": null,
+    "window_days": null,
+    "replacement_assets": "No numeric wash-sale window verified; artificial loss realisation can be challenged under general anti-avoidance rules.",
+    "consequence": null
+  },
+  "harvesting": {
+    "deadline": "Annual pre-completed tax return, normally corrected by the deadline assigned by Vero; no general advance withholding on foreign broker share-sale gains.",
+    "trade_vs_settlement": null,
+    "cost_basis_methods": [
+      "fifo_per_securities_account"
+    ],
+    "reporting_forms": [
+      "Pre-completed tax return / securities gains schedule"
+    ],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": null,
+    "transaction_tax": null,
+    "exit_tax": "No general deemed-disposal exit tax for private securities portfolio verified."
+  },
+  "worked_examples": [
+    "No loss sale: assuming aggregate gross sale proceeds exceed €1,000, capital-income tax on €1,980 = €594 at 30% (and would be €673.20 if the investor is already above €30,000 of annual capital income). Gross proceeds, not just gain, determine the small-sales rule.",
+    "Loss sale: if net taxable capital income remains below €30,000 and the loss is deductible, €1,980 − €1,000 = €980; €980 × 30% = €294. Remaining loss can offset other capital income after capital gains.",
+    "Loss larger than gains: €1,980 − €2,980 = €−1,000. It can reduce other capital income; any unused amount carries forward five years. It cannot offset earned income.",
+    "365 vs 366 days: no general holding-period exemption for ordinary listed shares. FIFO applies per securities account regardless of holding age."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "The €1,000 test is based on aggregate gross sales prices, not net gain.",
+      "Loss offset is broader than share-gains-only: after offsetting capital gains, remaining losses may offset other capital income.",
+      "No carry-back.",
+      "ETF product exceptions",
+      "exact realization date",
+      "numeric anti-wash window (none identified)"
+    ]
+  },
+  "confidence": {
+    "overall": "high",
+    "unverified": [
+      "ETF product exceptions",
+      "exact realization date",
+      "numeric anti-wash window (none identified)"
+    ]
+  },
+  "open_questions": [
+    "Confirm 2026 capital-income thresholds and rates remain €30,000 / 30% / 34%.",
+    "Check whether all ETF units are treated like shares or some fund redemptions have separate tax treatment.",
+    "Confirm trade date or settlement date for exchange-traded shares.",
+    "Clarify scope of anti-avoidance in repeated same-security reacquisitions.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

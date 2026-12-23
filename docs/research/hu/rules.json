@@ -1,0 +1,132 @@
+{
+  "country": "hu",
+  "name": "Hungary",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://nav.gov.hu/pfile/file?path=%2Fen%2Ftaxation%2Ftaxinfo%2Fa-short-summary-on-the-taxation-of-private-persons",
+      "title": "A short summary on the taxation of private persons",
+      "publisher": "Hungarian National Tax and Customs Administration (NAV)",
+      "article": "2026 private income-tax summary; securities income and controlled capital-market transactions",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "separate",
+    "time_test": {
+      "exists": false,
+      "days": null,
+      "applies_to": null
+    }
+  },
+  "loss_offset": {
+    "same_category_only": true,
+    "against_other_capital_income": false,
+    "against_ordinary_income": false,
+    "carry_forward_years": null,
+    "carry_back_years": 0,
+    "notes": "Tax equalisation/loss carry mechanics for eligible ETÜ transactions not yet verified for 2026; no numeric carry-forward period is asserted."
+  },
+  "allowance": {
+    "amount": 0,
+    "currency": "HUF",
+    "applies_to": "No general annual personal capital gains allowance verified."
+  },
+  "rates": {
+    "capital_gains_pct": [
+      {
+        "up_to": null,
+        "rate_pct": 15
+      }
+    ],
+    "income_tax_pct": null,
+    "surtax_pct": null,
+    "social_pct": null,
+    "health_pct": null,
+    "local_tax": null,
+    "notes": "Separate controlled capital-market transaction / capital income category depending on conditions. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "Hungarian investment service providers may report and withhold in specified domestic cases; foreign broker accounts require annual self-reporting.",
+    "broker_reporting": "Hungarian investment service providers may report and withhold in specified domestic cases; foreign broker accounts require annual self-reporting."
+  },
+  "wash_sale": {
+    "rule_exists": null,
+    "window_days": null,
+    "replacement_assets": "No specific statutory retail wash-sale window verified; ETÜ rules and general anti-abuse apply.",
+    "consequence": null
+  },
+  "harvesting": {
+    "deadline": "Annual personal income tax return; exact 2026 ETÜ reporting and tax equalisation process needs NAV instruction review.",
+    "trade_vs_settlement": null,
+    "cost_basis_methods": [
+      "documented_transaction_costs"
+    ],
+    "reporting_forms": [],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": null,
+    "transaction_tax": "Financial transaction duty may affect some financial service providers; ordinary retail stock trades require instrument/broker-specific verification.",
+    "exit_tax": null
+  },
+  "worked_examples": [
+    "No loss sale: if transaction qualifies as a controlled capital-market transaction (ETÜ), 1,980 EUR-equivalent is converted into HUF and generally taxed at 15% PIT. Any SZOCHO is transaction-category dependent and is not included without verification.",
+    "Loss sale: where both transactions qualify as ETÜ, calculate annual eligible ETÜ result after allowable costs; if net HUF result is 980 EUR-equivalent, 15% PIT would be the headline tax before any verified contribution layer.",
+    "Loss larger than gains: eligible ETÜ loss equalisation may be available only with proper declarations; the current carry window is not verified, so no deferred loss asset is computed.",
+    "365 vs 366 days: no general one-year exemption identified for ETÜ securities gains."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "15% PIT is an ETÜ/general securities income headline only where statutory conditions hold.",
+      "Do not apply SZOCHO to every brokerage gain without checking ETÜ qualification and contribution ceilings/exceptions.",
+      "SZOCHO base and thresholds",
+      "loss carry mechanics",
+      "ETF status",
+      "2026 filing/withholding"
+    ]
+  },
+  "confidence": {
+    "overall": "low",
+    "unverified": [
+      "SZOCHO base and thresholds",
+      "loss carry mechanics",
+      "ETF status",
+      "2026 filing/withholding"
+    ]
+  },
+  "open_questions": [
+    "Verify current 2026 Personal Income Tax Act and Social Contribution Tax Act provisions for ETÜ.",
+    "Confirm carry-forward duration and tax equalisation eligibility, including declaration requirements.",
+    "Confirm when 13% SZOCHO applies or is excluded for ETÜ and other listed share gains.",
+    "Confirm ETF units qualify as ETÜ instruments and fund-specific rules.",
+    "Confirm cost-basis method, wash sale and transaction date.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

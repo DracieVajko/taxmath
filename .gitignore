@@ -1,0 +1,37 @@
+# Build and runtime
+/target
+/logs/
+.env
+.env.*
+*.log
+
+# Python
+python/.venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local tool state
+.desloppify/
+test-artifacts/
+scorecard.png
+
+# Personal financial data – never commit
+/data/
+*.pdf
+*.xlsx
+!samples/DEMO-*.xlsx
+*.csv
+!samples/DEMO-*.csv
+!docs/research/comparison.csv
+*.json
+!samples/DEMO-projekt.json
+!crates/core/rules/countries.json
+!docs/research/*/rules.json
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

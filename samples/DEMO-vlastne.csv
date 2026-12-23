@@ -1,0 +1,5 @@
+time,type,asset,symbol,isin,name,quantity,amount,currency,fee,fee_currency,tax,tax_currency,country,id,broker
+2026-02-01 10:00:00,buy,crypto,BTC,,Bitcoin,0.1,5000,EUR,5,EUR,,,,k1,Kryptoburza DEMO
+2026-03-01 10:00:00,sell,crypto,BTC,,Bitcoin,0.04,2400,EUR,2,EUR,,,,k2,Kryptoburza DEMO
+2026-03-01 10:00:00,buy,crypto,ETH,,Ether,1,2400,EUR,,,,,,k3,Kryptoburza DEMO
+2026-10-01 10:00:00,sell,crypto,ETH,,Ether,1,2000,EUR,,,,,,k4,Kryptoburza DEMO

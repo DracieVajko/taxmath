@@ -1,0 +1,146 @@
+{
+  "country": "dk",
+  "name": "Denmark",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://skat.dk/en-us/help/tax-rates",
+      "title": "Tax rates",
+      "publisher": "Danish Tax Agency (Skattestyrelsen)",
+      "article": "2026 share-income thresholds and 27% / 42% rates",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://skat.dk/en-us/individuals/shares-and-securities/buying-and-selling-shares-and-securities",
+      "title": "Buying and selling shares and securities",
+      "publisher": "Danish Tax Agency (Skattestyrelsen)",
+      "article": "Share income treatment, losses and acquisition data deadline",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "separate",
+    "time_test": {
+      "exists": false,
+      "days": null,
+      "applies_to": null
+    }
+  },
+  "loss_offset": {
+    "same_category_only": true,
+    "against_other_capital_income": null,
+    "against_ordinary_income": false,
+    "carry_forward_years": null,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": 0,
+    "currency": "DKK",
+    "applies_to": "No general annual share-income exemption; DKK 79,400 is the 2026 27%/42% rate-band threshold and is recorded in rates.capital_gains_pct."
+  },
+  "rates": {
+    "capital_gains_pct": [
+      {
+        "up_to": 79400,
+        "rate_pct": 27
+      },
+      {
+        "up_to": null,
+        "rate_pct": 42
+      }
+    ],
+    "income_tax_pct": null,
+    "surtax_pct": null,
+    "social_pct": 0,
+    "health_pct": 0,
+    "local_tax": null,
+    "notes": "Separate share-income category for shares; ETF classification may be share income or capital income with mark-to-market taxation. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "Danish banks/brokers generally report domestic listed-security transactions; foreign custody and foreign brokers require investor reporting. Acquisition data should reach SKAT by 1 July following purchase for loss deduction conditions.",
+    "broker_reporting": "Danish banks/brokers generally report domestic listed-security transactions; foreign custody and foreign brokers require investor reporting. Acquisition data should reach SKAT by 1 July following purchase for loss deduction conditions."
+  },
+  "wash_sale": {
+    "rule_exists": null,
+    "window_days": null,
+    "replacement_assets": "No general statutory wash-sale window verified; anti-avoidance and timing rules may affect artificial transactions.",
+    "consequence": null
+  },
+  "harvesting": {
+    "deadline": "Calendar-year basis; share loss data must satisfy reporting-by-1-July condition after purchase. Annual tax return dates are set by SKAT.",
+    "trade_vs_settlement": null,
+    "cost_basis_methods": [
+      "fifo"
+    ],
+    "reporting_forms": [
+      "Annual tax return / foreign securities information"
+    ],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": null,
+    "transaction_tax": "No general Danish share transfer stamp duty identified.",
+    "exit_tax": "Exit taxation may apply to share gains on emigration; eligibility and deferral rules require review."
+  },
+  "worked_examples": [
+    "No loss sale: convert the 1,980 EUR gain into DKK under the applicable tax conversion method. Assuming the annual share-income amount remains below the DKK 79,400 2026 threshold, the 27% rate applies; above it the excess is taxed at 42%.",
+    "Loss sale: if the 1,000 loss is on listed shares and acquisition information was delivered to SKAT by the required deadline, the deductible loss can reduce eligible share income. If reporting condition is unmet, deduction may be denied; do not assume 980 net gain.",
+    "Loss larger than gains: carry-forward and matching are subject to SKAT share-loss rules and timely purchase reporting; the period and detailed carry mechanism need further verification.",
+    "365 vs 366 days: no general share holding-period exemption. ETF mark-to-market classification can override a realised-gains model."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "A listed-stock-only implementation is insufficient for ETFs: a maintained security classification table is needed.",
+      "The DKK79,400 value is the 2026 threshold for 27% share income, not an allowance.",
+      "The 1 July reporting rule is a condition for loss deduction, not a wash-sale window.",
+      "ETF ISIN classification details",
+      "loss carry mechanics",
+      "trade date",
+      "exit tax specifics"
+    ]
+  },
+  "confidence": {
+    "overall": "medium",
+    "unverified": [
+      "ETF ISIN classification details",
+      "loss carry mechanics",
+      "trade date",
+      "exit tax specifics"
+    ]
+  },
+  "open_questions": [
+    "Confirm whether DKK 79,400 threshold is for single taxpayers and exact married-couple aggregation mechanics.",
+    "Classify each ETF by Danish tax list / ISIN and determine mark-to-market and income category.",
+    "Confirm loss carry-forward and expiry conditions, and matching of listed share losses.",
+    "Confirm whether exact disposal time is trade date for listed instruments.",
+    "Verify emigration exit-tax threshold, deferral and treaty interaction.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

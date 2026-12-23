@@ -1,0 +1,142 @@
+{
+  "country": "de",
+  "name": "Germany",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://esth.bundesfinanzministerium.de/lsth/2026/A-Einkommensteuergesetz/II-Einkommen-2-24b/8-Die-einzelnen-Einkunftsarten-13-24b/e-Kapitalvermoegen-20/Paragraf-20/paragraf-20.html",
+      "title": "Einkommensteuer-Hinweise 2026, §20",
+      "publisher": "German Federal Ministry of Finance",
+      "article": "EStG §20(6) capital loss offset restrictions including share-sale loss ring-fence",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://www.bundesfinanzministerium.de/Content/DE/Standardartikel/Themen/Steuern/Steuerarten/Abgeltungsteuer/abgeltungsteuer.html",
+      "title": "Abgeltungsteuer",
+      "publisher": "German Federal Ministry of Finance",
+      "article": "25% withholding tax and solidarity surcharge framework",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "separate",
+    "time_test": {
+      "exists": false,
+      "days": null,
+      "applies_to": null
+    }
+  },
+  "loss_offset": {
+    "same_category_only": true,
+    "against_other_capital_income": false,
+    "against_ordinary_income": false,
+    "carry_forward_years": null,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": 1000,
+    "currency": "EUR",
+    "applies_to": "Sparer-Pauschbetrag per individual, generally shared across investment income."
+  },
+  "rates": {
+    "capital_gains_pct": [
+      {
+        "up_to": null,
+        "rate_pct": 26.375
+      }
+    ],
+    "income_tax_pct": null,
+    "surtax_pct": null,
+    "social_pct": 0,
+    "health_pct": null,
+    "local_tax": "Church tax may apply (8% or 9% of income-tax component); no general municipal income tax on private capital income.",
+    "notes": "Separate investment income (Einkünfte aus Kapitalvermögen), flat withholding tax under §32d. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates. Health and long-term-care contributions may apply to investment income for some voluntarily insured statutory-health-insurance members; no universal zero rate is safe."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "German paying agents normally withhold Kapitalertragsteuer/solidarity/church tax and provide annual tax certificate; foreign brokers generally require declaration in Anlage KAP.",
+    "broker_reporting": "German paying agents normally withhold Kapitalertragsteuer/solidarity/church tax and provide annual tax certificate; foreign brokers generally require declaration in Anlage KAP."
+  },
+  "wash_sale": {
+    "rule_exists": null,
+    "window_days": null,
+    "replacement_assets": "No numeric wash-sale window verified; §42 AO general abuse doctrine and case law may apply to artificial loss transactions.",
+    "consequence": null
+  },
+  "harvesting": {
+    "deadline": "Annual income tax return where no domestic withholding or correction/assessment is required; ordinary filing deadlines apply.",
+    "trade_vs_settlement": null,
+    "cost_basis_methods": [
+      "fifo_per_custody_account"
+    ],
+    "reporting_forms": [
+      "Anlage KAP"
+    ],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": null,
+    "transaction_tax": null,
+    "exit_tax": "Exit tax under EStG §6 generally concerns substantial corporate shareholdings (typically at least 1% in past five years), not an ordinary diversified retail portfolio."
+  },
+  "worked_examples": [
+    "No loss sale: €1,980 × 26.375% = €522.23 (rounded to cents), assuming the whole gain is subject to the 25% flat tax plus solidarity surcharge, no church tax and no remaining €1,000 saver allowance.",
+    "Loss sale: if the €1,000 loss and €1,980 gain are both qualifying share disposals, net €980 × 26.375% = €258.48. The stock-loss ring-fence applies; a share loss cannot offset ETF distributions or interest.",
+    "Loss larger than gains: share gain €1,980 and share loss €2,980 gives €1,000 net share loss; it cannot offset other income categories and may be carried forward within the share-sale-loss bucket subject to required certificates/assessment.",
+    "365 vs 366 days: no holding-period test for ordinary private share/ETF investment income; the same flat tax generally applies."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "§20(6) share-sale loss bucket cannot offset ETF distributions, interest or ordinary income; only qualifying share-sale gains.",
+      "25% + 5.5% solidarity surcharge on the tax amount = 26.375%, before church tax.",
+      "No holding-period test.",
+      "ETF tax partial exemption values by fund class",
+      "trade date",
+      "anti-abuse scope",
+      "carry-forward administrative mechanics"
+    ]
+  },
+  "confidence": {
+    "overall": "medium",
+    "unverified": [
+      "ETF tax partial exemption values by fund class",
+      "trade date",
+      "anti-abuse scope",
+      "carry-forward administrative mechanics"
+    ]
+  },
+  "open_questions": [
+    "Verify €1,000 saver allowance and 2026 rate text in current §20/§32d law.",
+    "Check ETF partial exemptions and minimum equity ratio under Investment Tax Act.",
+    "Confirm unlimited carry-forward and required loss certificates for the special stock-loss bucket.",
+    "Confirm trade vs settlement realization date.",
+    "Check foreign broker data, reporting and church-tax status fields.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

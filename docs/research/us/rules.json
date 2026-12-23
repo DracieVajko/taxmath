@@ -1,0 +1,161 @@
+{
+  "country": "us",
+  "name": "United States",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://www.irs.gov/taxtopics/tc409",
+      "title": "Topic no. 409, Capital Gains and Losses",
+      "publisher": "Internal Revenue Service (IRS)",
+      "article": "Short/long holding period, netting and capital loss limit",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://www.irs.gov/publications/p550",
+      "title": "Publication 550, Investment Income and Expenses",
+      "publisher": "Internal Revenue Service (IRS)",
+      "article": "Capital losses, holding periods, wash sales and investment basis",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://uscode.house.gov/view.xhtml?req=granuleid:USC-prelim-title26-section1091&num=0&edition=prelim",
+      "title": "26 U.S.C. §1091 — Losses from wash sales of stock or securities",
+      "publisher": "Office of the Law Revision Counsel, U.S. House of Representatives",
+      "article": "Internal Revenue Code §1091",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "separate",
+    "time_test": {
+      "exists": true,
+      "days": null,
+      "applies_to": "Long-term rate applies only when held more than one year; statutory anniversary rule, not a generic 365-day cutoff."
+    }
+  },
+  "loss_offset": {
+    "same_category_only": true,
+    "against_other_capital_income": true,
+    "against_ordinary_income": true,
+    "carry_forward_years": null,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": 3000,
+    "currency": "USD",
+    "applies_to": "Annual net capital loss deduction against ordinary income up to $3,000 ($1,500 MFS); not a capital gain exemption."
+  },
+  "rates": {
+    "capital_gains_pct": [
+      {
+        "up_to": null,
+        "rate_pct": 0
+      },
+      {
+        "up_to": null,
+        "rate_pct": 15
+      },
+      {
+        "up_to": null,
+        "rate_pct": 20
+      }
+    ],
+    "income_tax_pct": null,
+    "surtax_pct": 3.8,
+    "social_pct": 0,
+    "health_pct": 0,
+    "local_tax": "State/local income taxes may apply; rates and treatment vary by residence. Net Investment Income Tax 3.8% may apply above statutory MAGI thresholds.",
+    "notes": "Federal capital gains category; short-term gains taxed as ordinary income, long-term preferential rates. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates. Long-term capital-gains rates are 0/15/20% depending on taxable income and filing status; 3.8% NIIT may apply above MAGI thresholds. Thresholds are not populated because the 2026 values were not verified in this pass."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "Brokers issue Form 1099-B; backup withholding only in specified cases. Investor reports disposals on Form 8949 and Schedule D; foreign brokers may not issue US forms.",
+    "broker_reporting": "Brokers issue Form 1099-B; backup withholding only in specified cases. Investor reports disposals on Form 8949 and Schedule D; foreign brokers may not issue US forms."
+  },
+  "wash_sale": {
+    "rule_exists": true,
+    "window_days": 30,
+    "replacement_assets": "Substantially identical stock or securities acquired within 30 days before or after loss sale, including spouse/controlled accounts; IRA replacement can cause permanently disallowed loss.",
+    "consequence": "Loss disallowed currently and added to replacement security basis, except certain IRA acquisitions where loss may be permanently disallowed."
+  },
+  "harvesting": {
+    "deadline": "Calendar tax year; Form 8949 and Schedule D with Form 1040 by normal filing deadline. Estimated tax payments may be required.",
+    "trade_vs_settlement": "trade_date",
+    "cost_basis_methods": [
+      "specific_identification",
+      "fifo_default"
+    ],
+    "reporting_forms": [
+      "Form 8949",
+      "Schedule D",
+      "Form 1040"
+    ],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": null,
+    "transaction_tax": null,
+    "exit_tax": "Expatriation tax under IRC §877A for covered expatriates; not a general tax on every person leaving the US."
+  },
+  "worked_examples": [
+    "No loss sale: a 200-day holding is short-term and taxed at ordinary federal rates; a 366-day holding is long-term and potentially taxed at 0%, 15% or 20% based on filing status and taxable income. A numeric amount needs the taxpayer’s 2026 bracket.",
+    "Loss sale: a 180-day loss is short-term. Netting follows the federal short/long-term capital-loss ordering. If the combined net result is a $980-equivalent short-term gain, it is still ordinary-rate tax; local currency conversion must occur per transaction.",
+    "Loss larger than gains: net capital loss may offset up to $3,000 of ordinary income ($1,500 MFS); remaining loss carries forward. Wash-sale restrictions can deny a loss if substantially identical securities are acquired within the 30-day window.",
+    "365 vs 366 days: exactly one year is not long-term; an asset must be held more than one year. Use acquisition/disposition date calculations, not a fixed leap-year day count."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "The rate list is not a complete 2026 calculation: long-term rates 0/15/20 depend on taxable income and filing status; 2026 thresholds intentionally omitted.",
+      "Short term means one year or less; 365/366-day arithmetic must be replaced with statutory anniversary calculation.",
+      "Wash-sale matching is a tax basis rule, not a simple global 30-day loss prohibition.",
+      "NIIT and state/local taxes are separate layers and require income and residency inputs.",
+      "2026 marginal rate thresholds",
+      "state and local tax rates",
+      "ETF-specific basis and distributions",
+      "foreign FX conventions"
+    ]
+  },
+  "confidence": {
+    "overall": "medium",
+    "unverified": [
+      "2026 marginal rate thresholds",
+      "state and local tax rates",
+      "ETF-specific basis and distributions",
+      "foreign FX conventions"
+    ]
+  },
+  "open_questions": [
+    "Verify 2026 ordinary income brackets, long-term capital gain thresholds and net investment income tax thresholds using current IRS Revenue Procedure.",
+    "Confirm state/local income tax and wash-sale rules for each state; there is no national one-rate all-state table.",
+    "Confirm foreign currency translation for each acquisition/disposal at transaction-date rates.",
+    "Confirm IRS holding-period date counting and trade-date rule for ETF/share dispositions.",
+    "Confirm substantially-identical test and spouse/IRA edge cases from IRS regulations.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

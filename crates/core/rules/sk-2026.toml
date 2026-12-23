@@ -1,0 +1,35 @@
+# Pravidlá pre rezidenta SR, zdaňovacie obdobie 2026.
+country = "SK"
+year = 2026
+
+# § 15 ZDP v znení od 1. 1. 2026 (násobky životného minima 284,13 EUR)
+[[income_tax_bands]]
+up_to = "43983.32"
+rate = "0.19"
+[[income_tax_bands]]
+up_to = "60349.21"
+rate = "0.25"
+[[income_tax_bands]]
+up_to = "75010.32"
+rate = "0.30"
+[[income_tax_bands]]
+rate = "0.35"
+
+[rates]
+capital_income = "0.19"
+dividend = "0.07"
+dividend_profit_2024 = "0.10" # NEOVERENÉ v tomto prieskume
+dividend_noncooperative = "0.35"
+health = "0.16"
+
+[limits]
+securities_exemption = "500"
+filing_threshold = "2983.37"
+
+[filing]
+deadline = "2027-03-31"
+deadline_extended = "2027-06-30"
+deadline_foreign = "2027-09-30"
+form = "DPFOBv26"             # čísla riadkov sú z tlačiva 2025, nové tlačivo treba porovnať
+variable_symbol = "1700992026" # odvodené zo vzoru roka 2025
+lines_verified = false

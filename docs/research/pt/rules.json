@@ -1,0 +1,151 @@
+{
+  "country": "pt",
+  "name": "Portugal",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://info.portaldasfinancas.gov.pt/pt/apoio_contribuinte/questoes_frequentes/pages/faqs-00350.aspx",
+      "title": "Capital gains from sale of securities",
+      "publisher": "Portuguese Tax and Customs Authority (AT)",
+      "article": "CIRS Art.10, securities and fund units",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/cirs_rep/Pages/irs72.aspx",
+      "title": "Personal Income Tax Code – Article 72",
+      "publisher": "Portuguese Tax and Customs Authority (AT)",
+      "article": "Autonomous rate and mandatory aggregation for short-term gains",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://info.portaldasfinancas.gov.pt/pt/apoio_contribuinte/Folhetos_informativos/Documents/SFP-Taxas-2026.pdf",
+      "title": "Tax rates 2026",
+      "publisher": "Portuguese Tax and Customs Authority (AT)",
+      "article": "2026 tax-rate pamphlet; PDF should be visually checked before extracting detailed tables",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "separate",
+    "time_test": {
+      "exists": true,
+      "days": 365,
+      "applies_to": "For compulsory aggregation test on disposals of assets held less than 365 days if total taxable income reaches highest bracket; not a general exemption."
+    }
+  },
+  "loss_offset": {
+    "same_category_only": true,
+    "against_other_capital_income": null,
+    "against_ordinary_income": false,
+    "carry_forward_years": 5,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": 0,
+    "currency": "EUR",
+    "applies_to": "No general annual securities-gain allowance verified."
+  },
+  "rates": {
+    "capital_gains_pct": [
+      {
+        "up_to": null,
+        "rate_pct": 28
+      }
+    ],
+    "income_tax_pct": null,
+    "surtax_pct": null,
+    "social_pct": 0,
+    "health_pct": 0,
+    "local_tax": null,
+    "notes": "Category G capital gains under CIRS; autonomous rate or mandatory aggregation in statutory cases. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "Foreign broker disposals are self-reported in Annex G / applicable IRS return; Portuguese intermediaries may report transactions. No routine withholding on all exchange sales.",
+    "broker_reporting": "Foreign broker disposals are self-reported in Annex G / applicable IRS return; Portuguese intermediaries may report transactions. No routine withholding on all exchange sales."
+  },
+  "wash_sale": {
+    "rule_exists": null,
+    "window_days": null,
+    "replacement_assets": "No specific numeric wash-sale rule verified; general anti-abuse provisions can apply.",
+    "consequence": null
+  },
+  "harvesting": {
+    "deadline": "Annual IRS return (Modelo 3) in the following year, normally 1 April–30 June; special deadlines may apply.",
+    "trade_vs_settlement": null,
+    "cost_basis_methods": [
+      "fifo"
+    ],
+    "reporting_forms": [
+      "Modelo 3 IRS",
+      "Annex G"
+    ],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": null,
+    "transaction_tax": "Stamp duty and financial transaction levies require instrument-specific review; no general Portuguese retail equity sale tax verified.",
+    "exit_tax": "Change of residence may trigger deemed realisation for certain financial assets / exit tax; ordinary listed shares treatment requires current code review."
+  },
+  "worked_examples": [
+    "No loss sale: at the 28% autonomous rate, a 1,980 EUR gain would produce €554.40 tax, unless mandatory aggregation applies because the asset was held less than 365 days and the taxpayer meets the top-bracket condition.",
+    "Loss sale: assuming same-category netting and autonomous taxation, €1,980 − €1,000 = €980; €980 × 28% = €274.40. If taxpayer elects/has mandatory aggregation, apply progressive rates instead.",
+    "Loss larger than gains: any net capital loss carry is conditional on statutory aggregation and current CIRS restrictions; five-year period must be confirmed before software stores it.",
+    "365 vs 366 days: less than 365 days can trigger aggregation under Art.72(14) only in qualifying higher-income cases; more than 365 days does not generally make gain exempt."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "A holding of less than 365 days can cause aggregation in certain top-bracket cases; it does not mean gains held longer than 365 days are tax-free.",
+      "The official 2026 rate pamphlet is listed as a source but detailed numerical brackets have not been extracted here.",
+      "loss carry conditions",
+      "trade date",
+      "FX method",
+      "exit tax",
+      "exact 2026 top bracket threshold"
+    ]
+  },
+  "confidence": {
+    "overall": "medium",
+    "unverified": [
+      "loss carry conditions",
+      "trade date",
+      "FX method",
+      "exit tax",
+      "exact 2026 top bracket threshold"
+    ]
+  },
+  "open_questions": [
+    "Confirm the 2026 28% rate and short-term mandatory aggregation trigger using current consolidated CIRS Art.72.",
+    "Confirm carry-forward of capital losses for five years and conditions for aggregation/election.",
+    "Confirm FIFO and currency conversion methods for foreign securities.",
+    "Confirm exact disposal date for exchange trades and ETF special rules.",
+    "Confirm exit tax / deemed-disposal provisions for individuals.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

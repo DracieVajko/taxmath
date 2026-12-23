@@ -1,0 +1,142 @@
+{
+  "country": "pl",
+  "name": "Poland",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://podatki.gov.pl/podatki-osobiste/pit/informacje-podstawowe/co-jest-opodatkowane/zbycie-akcji",
+      "title": "Sale of shares",
+      "publisher": "Polish Ministry of Finance tax portal",
+      "article": "19% tax, PIT-8C, PIT-38 and capital-loss rules",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://podatki.gov.pl/",
+      "title": "Tax portal",
+      "publisher": "Polish Ministry of Finance",
+      "article": "Official individual income tax guidance; current PIT instructions",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "separate",
+    "time_test": {
+      "exists": false,
+      "days": null,
+      "applies_to": null
+    }
+  },
+  "loss_offset": {
+    "same_category_only": true,
+    "against_other_capital_income": false,
+    "against_ordinary_income": false,
+    "carry_forward_years": 5,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": 0,
+    "currency": "PLN",
+    "applies_to": "No general personal annual share-gains allowance."
+  },
+  "rates": {
+    "capital_gains_pct": [
+      {
+        "up_to": null,
+        "rate_pct": 19
+      }
+    ],
+    "income_tax_pct": null,
+    "surtax_pct": null,
+    "social_pct": 0,
+    "health_pct": 0,
+    "local_tax": null,
+    "notes": "Separate capital gains / capital income category (19% flat). Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "Polish broker generally issues PIT-8C; foreign broker gains are calculated and reported by taxpayer in PIT-38. No general domestic capital-gains withholding on ordinary market sales.",
+    "broker_reporting": "Polish broker generally issues PIT-8C; foreign broker gains are calculated and reported by taxpayer in PIT-38. No general domestic capital-gains withholding on ordinary market sales."
+  },
+  "wash_sale": {
+    "rule_exists": null,
+    "window_days": null,
+    "replacement_assets": "No statutory retail wash-sale window verified; general abuse doctrine may apply.",
+    "consequence": null
+  },
+  "harvesting": {
+    "deadline": "PIT-38 annual return, generally by 30 April following tax year.",
+    "trade_vs_settlement": null,
+    "cost_basis_methods": [
+      "fifo"
+    ],
+    "reporting_forms": [
+      "PIT-38",
+      "PIT-8C (broker information form)"
+    ],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": null,
+    "transaction_tax": "No general Polish stock-sale transaction tax identified for ordinary exchange disposals.",
+    "exit_tax": "Exit tax under PIT/CIT may apply to transfer of assets/residence in specified conditions; ordinary small retail securities portfolio applicability needs threshold review."
+  },
+  "worked_examples": [
+    "No loss sale: assuming 19% Polish securities capital-gains tax, PLN-equivalent tax is 19% × gain measured in PLN. A EUR gain of €1,980 cannot be translated to PLN without transaction-date FX; therefore no PLN amount is invented.",
+    "Loss sale: if same-source losses are deductible, net gain = 980 EUR-equivalent, converted transaction-by-transaction into PLN; tax = 19% × PLN net base. Do not convert a single year-end net EUR amount.",
+    "Loss larger than gains: a PLN loss can generally be carried to five subsequent years, usually no more than 50% of the loss in each year, subject to statutory one-time PLN 5m deduction option.",
+    "365 vs 366 days: no general holding-period exemption for ordinary share disposals."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "19% is a flat tax on eligible securities gains; no holding-period exemption.",
+      "Loss carry-forward requires loss to be declared in the proper year and is limited by statutory deduction rules.",
+      "ETF treatment",
+      "trade/settlement date",
+      "FX basis",
+      "PCC/transaction tax in edge cases"
+    ]
+  },
+  "confidence": {
+    "overall": "medium",
+    "unverified": [
+      "ETF treatment",
+      "trade/settlement date",
+      "FX basis",
+      "PCC/transaction tax in edge cases"
+    ]
+  },
+  "open_questions": [
+    "Confirm statutory 50% annual limitation and PLN5m one-off deduction option in PIT Act Art.9(3).",
+    "Confirm same-source offset between listed shares and ETF units/fund redemption.",
+    "Confirm FIFO statutory default and foreign currency conversion.",
+    "Confirm actual 2026 PIT-38 instructions/deadline.",
+    "Check share transfer tax (PCC) exceptions for foreign brokers/OTC transactions.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

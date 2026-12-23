@@ -1,0 +1,145 @@
+{
+  "country": "au",
+  "name": "Australia",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://www.ato.gov.au/individuals-and-families/investments-and-assets/capital-gains-tax/capital-gains-tax-discount",
+      "title": "CGT discount",
+      "publisher": "Australian Taxation Office (ATO)",
+      "article": "50% discount for individuals where asset held at least 12 months",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://www.ato.gov.au/individuals-and-families/investments-and-assets/capital-gains-tax/capital-losses",
+      "title": "Capital losses",
+      "publisher": "Australian Taxation Office (ATO)",
+      "article": "Capital losses offset capital gains and carry forward",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://www.ato.gov.au/individuals-and-families/investments-and-assets/capital-gains-tax/shares-and-units",
+      "title": "Shares and units",
+      "publisher": "Australian Taxation Office (ATO)",
+      "article": "CGT treatment of shares and units/ETFs",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "ordinary_income",
+    "time_test": {
+      "exists": true,
+      "days": null,
+      "applies_to": "At least 12 months holding for 50% individual CGT discount; calendar-month calculation, not a universal 365-day counter."
+    }
+  },
+  "loss_offset": {
+    "same_category_only": true,
+    "against_other_capital_income": false,
+    "against_ordinary_income": false,
+    "carry_forward_years": null,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": 0,
+    "currency": "AUD",
+    "applies_to": "No annual general share-gains exemption; discount reduces eligible capital gain by 50%."
+  },
+  "rates": {
+    "capital_gains_pct": null,
+    "income_tax_pct": null,
+    "surtax_pct": null,
+    "social_pct": 0,
+    "health_pct": 2,
+    "local_tax": "Medicare levy generally 2% may apply on taxable income; Medicare levy surcharge may apply depending on income and private health insurance status.",
+    "notes": "Capital gains are included in assessable income and taxed at marginal income-tax rates; CGT discount may apply. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "No standard CGT withholding for ordinary listed shares held by resident individual; foreign residents and certain transactions have special withholding. Taxpayer reports in annual return.",
+    "broker_reporting": "No standard CGT withholding for ordinary listed shares held by resident individual; foreign residents and certain transactions have special withholding. Taxpayer reports in annual return."
+  },
+  "wash_sale": {
+    "rule_exists": null,
+    "window_days": null,
+    "replacement_assets": "No prescribed statutory 30-day wash-sale period; ATO may apply Part IVA/general anti-avoidance to artificial wash sales.",
+    "consequence": null
+  },
+  "harvesting": {
+    "deadline": "Australian income year 1 July–30 June; report capital gains in annual income tax return. Contract date usually triggers CGT event A1.",
+    "trade_vs_settlement": "trade_date",
+    "cost_basis_methods": [
+      "specific_identification_or_fifo_requires_records"
+    ],
+    "reporting_forms": [
+      "Individual income tax return"
+    ],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": null,
+    "transaction_tax": null,
+    "exit_tax": "Departure may trigger CGT event I1 deemed disposal of many assets when ceasing Australian residency, subject to exclusions/elections."
+  },
+  "worked_examples": [
+    "No loss sale: a 200-day holding does not qualify for the individual 50% CGT discount. The capital gain of 1,980 EUR-equivalent is converted to AUD under ATO event-date FX rules and included in assessable income; tax = marginal income-tax impact plus any applicable Medicare levy. Exact tax requires total taxable income and residency/levy status.",
+    "Loss sale: assuming the 1,000 EUR-equivalent loss is a recognised capital loss, net capital gain before discount = 980 EUR-equivalent. Because both lots are held less than 12 months, no 50% discount applies. The AUD result is computed per transaction/event date, not by converting the net EUR total.",
+    "Loss larger than gains: net capital loss = 1,000 EUR-equivalent after a 2,980 loss; capital losses offset capital gains only and unused losses carry forward indefinitely. They cannot offset salary or ordinary income.",
+    "365 vs 366 days: the discount requires at least 12 months, calculated by calendar dates; use ATO statutory timing, not a universal fixed 365-day rule."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "Australia uses income year 1 July–30 June, not calendar year.",
+      "For shares, contract date is normally CGT event A1; settlement date generally does not control.",
+      "The 50% discount is a reduction in capital gain, not a tax rate.",
+      "No Medicare contribution is a flat capital-gains tax; 2% is a levy on taxable income subject to statutory rules.",
+      "specific lot method",
+      "2026 Medicare threshold and surcharge",
+      "FX conversion detail",
+      "wash-sale anti-avoidance edge cases"
+    ]
+  },
+  "confidence": {
+    "overall": "medium",
+    "unverified": [
+      "specific lot method",
+      "2026 Medicare threshold and surcharge",
+      "FX conversion detail",
+      "wash-sale anti-avoidance edge cases"
+    ]
+  },
+  "open_questions": [
+    "Confirm Medicare levy applicability and 2026 income thresholds for investor-specific case.",
+    "Confirm 12-month period counting where acquisition/disposal date exact; discount exclusion when held less than 12 months.",
+    "Confirm wash-sale anti-avoidance case law examples and same-security reacquisition.",
+    "Confirm FX conversion rate source and treatment per acquisition/disposal event.",
+    "Confirm ETF trusts vs foreign ETFs and capital gains attribution.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

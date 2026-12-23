@@ -1,0 +1,144 @@
+{
+  "country": "fr",
+  "name": "France",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://www.impots.gouv.fr/particulier/questions/jai-realise-une-plus-value-mobiliere-comment-est-elle-imposee",
+      "title": "How are securities capital gains taxed?",
+      "publisher": "French Public Finances Directorate (DGFiP)",
+      "article": "PFU 2026 rate 31.4%, including social levies",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://www.impots.gouv.fr/particulier/questions/jai-realise-des-plus-values-ai-je-droit-un-abattement-pour-duree-de-detention",
+      "title": "Holding-period allowance for securities gains",
+      "publisher": "French Public Finances Directorate (DGFiP)",
+      "article": "Legacy securities acquired before 1 January 2018; progressive option and abatements",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "separate",
+    "time_test": {
+      "exists": false,
+      "days": null,
+      "applies_to": null
+    }
+  },
+  "loss_offset": {
+    "same_category_only": true,
+    "against_other_capital_income": false,
+    "against_ordinary_income": false,
+    "carry_forward_years": 10,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": 0,
+    "currency": "EUR",
+    "applies_to": "No general personal annual allowance for ordinary listed securities gains; legacy holding-period abatements may apply to pre-2018 assets under progressive option."
+  },
+  "rates": {
+    "capital_gains_pct": [
+      {
+        "up_to": null,
+        "rate_pct": 12.8
+      }
+    ],
+    "income_tax_pct": null,
+    "surtax_pct": null,
+    "social_pct": 18.6,
+    "health_pct": 0,
+    "local_tax": null,
+    "notes": "Separate capital gains on securities, default PFU / optional progressive income tax. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates. Combined default PFU headline = 12.8% income tax + 18.6% social levies = 31.4%; do not apply 31.4 as capital_gains_pct and add social again."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "French intermediaries may provide tax prepayment/annual reporting; foreign broker gains are self-reported using annual return and relevant forms (2074/2042-C).",
+    "broker_reporting": "French intermediaries may provide tax prepayment/annual reporting; foreign broker gains are self-reported using annual return and relevant forms (2074/2042-C)."
+  },
+  "wash_sale": {
+    "rule_exists": null,
+    "window_days": null,
+    "replacement_assets": "No numeric statutory wash-sale window verified; general abuse doctrine may deny artificial loss.",
+    "consequence": null
+  },
+  "harvesting": {
+    "deadline": "Calendar tax year; report gains in annual income-tax return, commonly Form 2074 / 2042-C. Exact electronic filing deadlines vary by department and year.",
+    "trade_vs_settlement": "settlement_date",
+    "cost_basis_methods": [
+      "fifo"
+    ],
+    "reporting_forms": [
+      "2042",
+      "2042-C",
+      "2074 (where required)"
+    ],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": "French financial transaction tax may apply to acquisitions of shares of certain large French companies; it is not a capital-gains tax.",
+    "transaction_tax": "FTT scope/threshold depends on issuer and transaction; not generally all ETF sales.",
+    "exit_tax": "French exit tax may apply to substantial shareholdings and unrealised gains when transferring tax residence abroad; private retail share holdings often below thresholds."
+  },
+  "worked_examples": [
+    "No loss sale: under the 2026 PFU headline rate, €1,980 × (12.8% + 18.6%) = €621.72, before any foreign-tax credit or optional progressive-scale election.",
+    "Loss sale: assuming the loss is eligible and in the same capital-gains bucket, €1,980 − €1,000 = €980; €980 × 31.4% = €307.72.",
+    "Loss larger than gains: gain €1,980 less loss €2,980 = €−1,000; unused eligible loss can be carried forward for up to 10 years. It does not create a cash refund by itself.",
+    "365 vs 366 days: for securities acquired on/after 1 January 2018, no general holding-period exemption. Legacy abatements can apply only to qualifying pre-2018 securities under the progressive option."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "A 200-day holding does not qualify for legacy duration abatements unless the asset was acquired before 1 January 2018 and conditions met.",
+      "The 31.4% is a combined headline rate (12.8% + 18.6%), not a single income-tax rate.",
+      "The progressive-rate election changes the calculation stack and requires household income.",
+      "loss carry legal confirmation",
+      "exit tax threshold details",
+      "trade-versus-settlement exact scope",
+      "FX conversion basis"
+    ]
+  },
+  "confidence": {
+    "overall": "medium",
+    "unverified": [
+      "loss carry legal confirmation",
+      "exit tax threshold details",
+      "trade-versus-settlement exact scope",
+      "FX conversion basis"
+    ]
+  },
+  "open_questions": [
+    "Confirm precise 2026 legal effective date and whether 18.6% social levy applies to every retail equity-gain fact pattern.",
+    "Confirm loss categories and ten-year carry-forward under current CGI text.",
+    "Confirm settlement-date realisation and foreign-currency translation rule.",
+    "Confirm ETF-specific PEA / fund tax exclusions are outside this scope.",
+    "Confirm exit tax thresholds and treaty/deferral.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

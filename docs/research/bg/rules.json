@@ -1,0 +1,131 @@
+{
+  "country": "bg",
+  "name": "Bulgaria",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://nra.bg/wps/wcm/connect/nra.bg25863/e0dae38-32b9-40b7-8c21-ff7feed98935/%D0%97%D0%94%D0%94%D0%A4%D0%9B%2B2026.pdf",
+      "title": "Personal Income Taxes Act (ЗДДФЛ), 2026 consolidated text",
+      "publisher": "National Revenue Agency / Bulgaria",
+      "article": "Art.13(1)(3), Additional Provisions §1(11) qualifying financial instruments; general rate provisions",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "ordinary_income",
+    "time_test": {
+      "exists": false,
+      "days": null,
+      "applies_to": null
+    }
+  },
+  "loss_offset": {
+    "same_category_only": null,
+    "against_other_capital_income": null,
+    "against_ordinary_income": false,
+    "carry_forward_years": null,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": 0,
+    "currency": "BGN",
+    "applies_to": "No general annual share-capital-gain allowance verified."
+  },
+  "rates": {
+    "capital_gains_pct": [
+      {
+        "up_to": null,
+        "rate_pct": 10
+      }
+    ],
+    "income_tax_pct": null,
+    "surtax_pct": null,
+    "social_pct": 0,
+    "health_pct": 0,
+    "local_tax": null,
+    "notes": "Ordinary personal income category; qualifying financial-instrument transactions may be exempt. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "",
+    "broker_reporting": ""
+  },
+  "wash_sale": {
+    "rule_exists": null,
+    "window_days": null,
+    "replacement_assets": "No specific statutory retail wash-sale period verified; general anti-avoidance applies.",
+    "consequence": null
+  },
+  "harvesting": {
+    "deadline": "Annual tax return under the Personal Income Taxes Act; 30 April following tax year is the general filing deadline, subject to current-year statutory confirmation.",
+    "trade_vs_settlement": null,
+    "cost_basis_methods": null,
+    "reporting_forms": [],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": null,
+    "transaction_tax": "No general securities capital-gains transaction tax identified; market and intermediary fees are not tax.",
+    "exit_tax": "No individual securities exit-tax rule verified for this profile."
+  },
+  "worked_examples": [
+    "No loss sale: if stock X is a qualifying financial instrument sold on a qualifying regulated market/growth market, the disposal gain may be exempt (tax = 0). If it does not qualify, a 10% personal income tax may apply to the taxable gain after statutory cost rules.",
+    "Loss sale: whether the 1,000 loss offsets the 1,980 gain depends on the transaction exemption/category and statutory expense rules; this pass does not verify same-year loss netting. Do not automatically calculate a 980 net base.",
+    "Loss larger than gains: no carry-forward or offset rule is encoded. Treat excess expenses and losses as non-deductible until the current consolidated Act is checked.",
+    "365 vs 366 days: no general holding-period exemption identified. Eligibility is primarily a market/instrument test, not a one-year holding test."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "The legal exemption is market/instrument-specific; never apply it solely because a ticker is listed.",
+      "10% rate applies only to taxable income outside an exemption; other special capital-income rules may exist.",
+      "2026 official law full text not independently inspected in this pass",
+      "ETF eligibility",
+      "loss offset/carry",
+      "cost basis method",
+      "withholding/reporting detail"
+    ]
+  },
+  "confidence": {
+    "overall": "low",
+    "unverified": [
+      "2026 official law full text not independently inspected in this pass",
+      "ETF eligibility",
+      "loss offset/carry",
+      "cost basis method",
+      "withholding/reporting detail"
+    ]
+  },
+  "open_questions": [
+    "Confirm current legal definition of qualifying regulated-market and growth-market transactions, including non-EU venues and MTFs.",
+    "Confirm if equity ETF units qualify as statutory financial instruments and whether fund type changes exemption.",
+    "Confirm treatment of expenses, loss netting and whether unused losses are carried forward.",
+    "Confirm cost-basis calculation and trade/settlement realisation date from official guidance.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

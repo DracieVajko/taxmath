@@ -1,0 +1,135 @@
+{
+  "country": "lu",
+  "name": "Luxembourg",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://guichet.public.lu/en/citoyens/fiscalite/declaration-impot-decompte/capitaux-mobiliers/banque-dividende-interets/achat-vente-actions.html",
+      "title": "Buying and selling shares",
+      "publisher": "Luxembourg Government (Guichet.lu)",
+      "article": "Taxation of private share sales, substantial holdings and €500 threshold",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://impotsdirects.public.lu/dam-assets/fr/legislation/LIR/texte-coordonn-en-vigueur-au-1er-janvier-2025.pdf",
+      "title": "Income Tax Law (LIR), coordinated text",
+      "publisher": "Luxembourg Direct Tax Administration",
+      "article": "Art.99bis speculative disposals; 2025 consolidated text, 2026 amendments need checking",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "separate",
+    "time_test": {
+      "exists": true,
+      "days": null,
+      "applies_to": "Six-month speculative-disposal period; use calendar-month arithmetic. A substantial participation (>10%) is subject to separate rules."
+    }
+  },
+  "loss_offset": {
+    "same_category_only": null,
+    "against_other_capital_income": false,
+    "against_ordinary_income": false,
+    "carry_forward_years": null,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": 500,
+    "currency": "EUR",
+    "applies_to": "Threshold for certain non-speculative capital gains; exact applicability and netting conditions require current statute verification."
+  },
+  "rates": {
+    "capital_gains_pct": null,
+    "income_tax_pct": null,
+    "surtax_pct": null,
+    "social_pct": 0,
+    "health_pct": null,
+    "local_tax": null,
+    "notes": "Speculative income vs non-speculative capital gain; significant participation has special treatment. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates. 1.4% long-term care contribution applicability to private investment gains is not established."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "Foreign broker share disposals generally self-reported; domestic custody does not necessarily withhold CGT on private sales.",
+    "broker_reporting": "Foreign broker share disposals generally self-reported; domestic custody does not necessarily withhold CGT on private sales."
+  },
+  "wash_sale": {
+    "rule_exists": null,
+    "window_days": null,
+    "replacement_assets": "No specific statutory retail wash-sale window verified.",
+    "consequence": null
+  },
+  "harvesting": {
+    "deadline": "Annual income tax return; non-speculative capital gains may be reported under the relevant miscellaneous income schedules if taxable.",
+    "trade_vs_settlement": null,
+    "cost_basis_methods": null,
+    "reporting_forms": [],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": null,
+    "transaction_tax": null,
+    "exit_tax": "Exit tax/deemed disposal may apply to substantial participations or loss of residence; thresholds and treaty/EU deferral need review."
+  },
+  "worked_examples": [
+    "No loss sale: a 200-day holding is likely beyond the six-month speculative period, but the exact calendar-month interval and participation test must be checked. For a small private holding, ordinary long-term gains may be exempt; a substantial participation is treated separately.",
+    "Loss sale: the 180-day lot may be within six months while the 200-day gain lot may be outside; do not net a speculative loss against an exempt long-term gain unless Luxembourg law expressly permits it.",
+    "Loss larger than gains: loss offset and carry-forward for speculative gains are not established in this source bundle; no negative carry amount is encoded.",
+    "365 vs 366 days: both are beyond six months, but the substantial participation exception and calendar-month test continue to matter."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "Official Guichet page was updated in 2023; statutory 2026 text should control where later law differs.",
+      "The 1.4% long-term care contribution is generally associated with professional/earned income; application to private capital gains is not established here and is therefore not encoded as health_rate.",
+      "2026 LIR effective text",
+      "substantial participation tax rates",
+      "loss carry",
+      "social/health contribution base",
+      "transaction date"
+    ]
+  },
+  "confidence": {
+    "overall": "low",
+    "unverified": [
+      "2026 LIR effective text",
+      "substantial participation tax rates",
+      "loss carry",
+      "social/health contribution base",
+      "transaction date"
+    ]
+  },
+  "open_questions": [
+    "Verify 2026 LIR consolidated text and exact six-month holding-period day-count.",
+    "Confirm substantial participation definition, five-year lookback and rate calculation.",
+    "Confirm €500 threshold and whether additional half-rate allowance applies.",
+    "Confirm losses on speculative sales and carry-forward/restrictions.",
+    "Confirm 1.4% long-term care contribution base for capital gains and applicability to private securities gains.",
+    "Confirm FX conversion and sale date.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

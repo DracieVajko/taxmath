@@ -1,0 +1,145 @@
+{
+  "country": "nl",
+  "name": "Netherlands",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://www.belastingdienst.nl/wps/wcm/connect/nl/box-3/content/berekening-box-3-inkomen-2026",
+      "title": "Calculation of Box 3 income 2026",
+      "publisher": "Dutch Tax Administration (Belastingdienst)",
+      "article": "2026 Box 3 36% rate and €59,357 tax-free amount",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://www.belastingdienst.nl/wps/wcm/connect/nl/box-3/content/wat-is-mijn-werkelijk-rendement",
+      "title": "What is my actual return?",
+      "publisher": "Dutch Tax Administration (Belastingdienst)",
+      "article": "Actual-return counter-calculation and Box 3 methodology",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://fiscaaldienstverleners.belastingdienst.nl/nieuwe-box-3-wetgeving-definitief-wat-betekent-dit-voor-u-en-uw-klanten/",
+      "title": "New Box 3 legislation definitive – what does it mean?",
+      "publisher": "Dutch Tax Administration",
+      "article": "Future Box 3 legislation and planned 2029 commencement",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "separate",
+    "time_test": {
+      "exists": false,
+      "days": null,
+      "applies_to": null
+    }
+  },
+  "loss_offset": {
+    "same_category_only": null,
+    "against_other_capital_income": null,
+    "against_ordinary_income": false,
+    "carry_forward_years": null,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": 59357,
+    "currency": "EUR",
+    "applies_to": "Tax-free Box 3 net asset amount per person, not a realised gains allowance."
+  },
+  "rates": {
+    "capital_gains_pct": null,
+    "income_tax_pct": [
+      {
+        "up_to": null,
+        "rate_pct": 36
+      }
+    ],
+    "surtax_pct": null,
+    "social_pct": 0,
+    "health_pct": 0,
+    "local_tax": null,
+    "notes": "Box 3 wealth/investment income system; not conventional realised capital-gains tax. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates. The 36% rate applies to calculated Box 3 income, not to each realised securities gain."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "No standard broker withholding on private Box 3 share gains; assets and balances are included in annual income-tax return. Foreign accounts require disclosure.",
+    "broker_reporting": "No standard broker withholding on private Box 3 share gains; assets and balances are included in annual income-tax return. Foreign accounts require disclosure."
+  },
+  "wash_sale": {
+    "rule_exists": null,
+    "window_days": null,
+    "replacement_assets": "No statutory wash-sale rule for per-sale gains because ordinary retail portfolio shares are generally not taxed on each disposal; anti-abuse applies to Box 3 shifting.",
+    "consequence": null
+  },
+  "harvesting": {
+    "deadline": "Annual income tax return (Box 3). Year-end/valuation-date asset data, liabilities and asset category are required.",
+    "trade_vs_settlement": null,
+    "cost_basis_methods": null,
+    "reporting_forms": [],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": null,
+    "transaction_tax": "No general Dutch stock transfer tax on ordinary retail market purchases verified.",
+    "exit_tax": "Emigration can trigger deemed disposal/exit claims for substantial interests (Box 2); ordinary Box 3 holdings generally treated differently."
+  },
+  "worked_examples": [
+    "No loss sale: a realised gain of 1,980 EUR is not taxed directly as a transaction. The 2026 Box 3 liability depends on total 1 January asset value, debt, tax-free asset amount (€59,357 per person), deemed return/actual-return comparison and the 36% Box 3 tax rate.",
+    "Loss sale: selling a security at a 1,000 loss does not automatically create a deductible capital loss under standard Box 3. Portfolio-wide actual return and asset valuation data are needed; per-trade 980 gain is not the base.",
+    "Loss larger than gains: no per-sale carry-forward loss bucket exists in the standard Box 3 model. Negative actual return treatment is a separate Box 3 computation and should not be modeled as capital-loss carry without legal authority.",
+    "365 vs 366 days: holding period of the individual share generally does not affect Box 3 tax. Account/asset values at the statutory valuation date matter."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "Do not feed realized_gains and realized_losses into a conventional CGT function for ordinary Box 3 assets.",
+      "Engine needs net asset value, debt, reference date, asset classification and actual return data.",
+      "The 36% and €59,357 values are confirmed on Belastingdienst 2026 guidance.",
+      "final deemed-return percentages",
+      "negative actual-return loss carry",
+      "special substantial holdings and funds",
+      "asset valuation FX"
+    ]
+  },
+  "confidence": {
+    "overall": "medium",
+    "unverified": [
+      "final deemed-return percentages",
+      "negative actual-return loss carry",
+      "special substantial holdings and funds",
+      "asset valuation FX"
+    ]
+  },
+  "open_questions": [
+    "Confirm the final 2026 deemed return percentage for shares/other assets and the exact annual formula.",
+    "Confirm whether taxpayer can use actual return as lower amount and negative actual return treatment/carryforward.",
+    "Confirm exact asset valuation date and valuation method for listed securities/ETFs.",
+    "Confirm 2026 treatment of foreign tax credit and foreign brokerage accounts.",
+    "Track new Box 3 law enacted in December 2026 and effective date 1 January 2029.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

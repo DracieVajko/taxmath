@@ -1,0 +1,173 @@
+import json
+import subprocess
+import sys
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from taxmath_import.common import ImportFailure, classify, money, parse_decimal, parse_time  # noqa: E402
+from taxmath_import.detect import load  # noqa: E402
+
+SAMPLES = ROOT.parent / "samples"
+T212 = "Action,Time,ISIN,Ticker,Name,No. of shares,Total,Currency (Total),ID\n"
+
+
+def write(tmp_path, content, name="vypis.csv"):
+    path = tmp_path / name
+    path.write_text(content, encoding="utf-8")
+    return path
+
+
+@pytest.mark.parametrize(("raw", "expected"), [
+    ("1,234.56", "1234.56"), ("(12.50)", "-12.50"), ("$ 5", "5"), ("1\u00a0000", "1000"), (3.5, "3.5"),
+])
+def test_decimal(raw, expected):
+    assert parse_decimal(raw) == Decimal(expected)
+
+
+@pytest.mark.parametrize("raw", ["", "abc", "1.2.3", "NaN", "Infinity", None])
+def test_bad_decimal_is_an_error_not_zero(raw):
+    with pytest.raises(ImportFailure):
+        parse_decimal(raw)
+
+
+def test_day_month_order():
+    assert parse_time("05/01/2024 10:00:00").month == 1
+    with pytest.raises(ImportFailure):
+        parse_time("01-05-24")
+
+
+def test_pence_become_pounds():
+    assert money(Decimal("150"), "GBX") == {"amount": "1.5", "currency": "GBP"}
+
+
+@pytest.mark.parametrize(("isin", "name", "asset"), [
+    ("IE00B4L5Y983", "iShares Core MSCI World", "etf"), ("IE00B4ND3602", "iShares Physical Gold ETC", "etc"),
+    ("US0378331005", "Apple", "stock"), ("IE00BTN1Y115", "Medtronic", "stock"),
+])
+def test_classify(isin, name, asset):
+    assert classify(isin, name) == asset
+
+
+@pytest.mark.parametrize(("name", "broker", "events"), [
+    ("DEMO-trading212.csv", "Trading 212", 7), ("DEMO-etoro.xlsx", "eToro", 4), ("DEMO-xtb.xlsx", "XTB", 4),
+    ("DEMO-ibkr.csv", "Interactive Brokers", 3), ("DEMO-vlastne.csv", "Kryptoburza DEMO", 4),
+])
+def test_samples_are_recognised_without_loss(name, broker, events):
+    statement = load(SAMPLES / name)
+    assert (statement.broker, len(statement.events), statement.skipped) == (broker, events, [])
+
+
+def test_trading212_fee_is_separated_from_total():
+    buy = load(SAMPLES / "DEMO-trading212.csv").events[0]
+    assert buy["amount"]["amount"] == "1000"
+    assert buy["fees"] == [{"amount": "1.5", "currency": "EUR"}]
+
+
+def test_unknown_action_is_reported(tmp_path):
+    statement = load(write(tmp_path, T212 + "Stock split open,2025-01-02 10:00:00,US1,A,A,1,,,\nMystery,2025-01-02 10:00:00,,,,,1,EUR,\n"))
+    assert [s["important"] for s in statement.skipped] == [True, True]
+
+
+def test_overlapping_exports_give_same_ids_and_keep_real_twins(tmp_path):
+    line = "Dividend (Dividend),2025-01-02 10:00:00,US0378331005,A,A,1,1.00,EUR,\n"
+    first = load(write(tmp_path, T212 + line + line, "a.csv"))
+    second = load(write(tmp_path, T212 + line, "b.csv"))
+    ids = [e["id"] for e in first.events]
+    assert len(set(ids)) == 2
+    assert second.events[0]["id"] in ids
+
+
+def test_dollar_ibkr_withholding_is_joined():
+    dividend = next(e for e in load(SAMPLES / "DEMO-ibkr.csv").events if e["kind"] == "dividend")
+    assert dividend["tax_withheld"] == {"amount": "1.5", "currency": "USD"}
+    assert dividend["country"] == "US"
+
+
+def test_unrecognised_files_are_refused(tmp_path):
+    for content, name in (("a,b\n1,2\n", "x.csv"), ("", "e.csv"), ("x", "x.pdf"), ("nie zip", "x.xlsx")):
+        with pytest.raises(ImportFailure):
+            load(write(tmp_path, content, name))
+
+
+def test_script_prints_versioned_json():
+    run = subprocess.run(
+        [sys.executable, "-I", str(ROOT / "run_import.py"), str(SAMPLES / "DEMO-trading212.csv")],
+        capture_output=True, check=True)
+    assert json.loads(run.stdout)["schema"] == 1
+
+
+def test_export_does_not_create_formulas():
+    from run_export import cell_value
+
+    assert cell_value("=1+1") == "'=1+1"
+    assert cell_value(Decimal("-1")) == Decimal("-1")
+
+
+def test_custom_excel_sheet_with_preamble_is_read(tmp_path):
+    openpyxl = pytest.importorskip("openpyxl")
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet.title = "História"
+    sheet.append(["Výpis od brokera"])
+    sheet.append([])
+    sheet.append(["type", "time", "asset", "amount", "currency", "quantity", "isin", "symbol"])
+    sheet.append(["buy", "2025-01-02 10:00:00", "stock", "100", "EUR", "2", "US0378331005", "AAPL"])
+    sheet.append(["dividend", "2025-02-03", "stock", "1.5", "EUR", "", "US0378331005", "AAPL"])
+    path = tmp_path / "custom.xlsx"
+    book.save(path)
+    statement = load(path)
+    assert [event["kind"] for event in statement.events] == ["buy", "dividend"]
+    assert statement.source_file == "custom.xlsx:história"
+    assert statement.skipped == []
+    assert statement.events[1]["amount"] == {"amount": "1.5", "currency": "EUR"}
+
+
+def test_trading212_pdf_number_and_symbol_helpers():
+    from taxmath_import import trading212_pdf as pdf
+
+    assert pdf._euro_number("0,01") == Decimal("0.01")
+    assert pdf._euro_number("24 310p") == Decimal("24310")
+    assert pdf._amount("173,36$") == (Decimal("173.36"), "USD")
+    assert pdf._amount("0,9224Fr") == (Decimal("0.9224"), "CHF")
+    assert pdf._amount("1,212,345.67 Kč") == (Decimal("1212345.67"), "CZK")
+    assert pdf._symbol_currency("2093p") == "GBX"
+
+
+def test_trading212_pdf_cash_and_action_classification():
+    from taxmath_import import trading212_pdf as pdf
+
+    assert pdf._classify_action("Nákup") == "buy"
+    assert pdf._classify_action("Predať") == "sell"
+    assert pdf._classify_action("Buy") == "buy"
+    assert pdf._classify_cash("Úrok v hotovosti Interest on cash") == "interest_cash"
+    assert pdf._classify_cash("Úroková sadzba na úver Share lending interest") == "interest_lending"
+    assert pdf._classify_cash("Akciové podiely zdarma Free Shares Promotion") == "free_shares"
+    assert pdf._classify_cash("Vklad cez JP Morgan Bank Transfer") == "deposit"
+    assert pdf._classify_cash("Nákup kartou") == "card"
+    assert pdf._classify_cash("Poplatok za vklad prostredníctvom Adyen") == "fee"
+    assert pdf._classify_cash("Záhadná operácia") == "other"
+
+
+def test_trading212_pdf_country_names():
+    from taxmath_import import trading212_pdf as pdf
+
+    for name, code in [("Spojené štáty", "US"), ("Spojené kráľovstvo", "GB"),
+                       ("Južná Kórea", "KR"), ("Španielsko", "ES"), ("Švajčiarsko", "CH")]:
+        assert pdf.COUNTRY_CODES[pdf._compact(name)] == code
+
+
+def test_agent_endpoint_and_document_reading(tmp_path):
+    from run_agent import endpoint_url, read_document
+
+    assert endpoint_url("http://localhost:8000/v1") == "http://localhost:8000/v1/chat/completions"
+    assert endpoint_url("https://api.openai.com/v1/chat/completions") == (
+        "https://api.openai.com/v1/chat/completions"
+    )
+    document = tmp_path / "poznamka.md"
+    document.write_text("# Poznámka\nAhoj", encoding="utf-8")
+    assert read_document(document) == "# Poznámka\nAhoj"

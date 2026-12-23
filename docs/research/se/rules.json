@@ -1,0 +1,141 @@
+{
+  "country": "se",
+  "name": "Sweden",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://www.skatteverket.se/privat/skatter/vardepapper/kvittningochkvotering.4.7be5268414bea0646945a21.html",
+      "title": "Offsetting and allocation of securities gains and losses",
+      "publisher": "Swedish Tax Agency (Skatteverket)",
+      "article": "Listed share loss offsets; 70% deduction of residual eligible losses",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://www.skatteverket.se/privat/skatter/vardepapper/forsaljningavaktierochandravardepapper.4.7.4a47257e143e26725ae.html",
+      "title": "Sale of shares and other securities",
+      "publisher": "Swedish Tax Agency (Skatteverket)",
+      "article": "K4 reporting and securities calculation",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "separate",
+    "time_test": {
+      "exists": false,
+      "days": null,
+      "applies_to": null
+    }
+  },
+  "loss_offset": {
+    "same_category_only": true,
+    "against_other_capital_income": true,
+    "against_ordinary_income": false,
+    "carry_forward_years": 0,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": 0,
+    "currency": "SEK",
+    "applies_to": "No general annual capital-gains allowance verified."
+  },
+  "rates": {
+    "capital_gains_pct": [
+      {
+        "up_to": null,
+        "rate_pct": 30
+      }
+    ],
+    "income_tax_pct": null,
+    "surtax_pct": null,
+    "social_pct": 0,
+    "health_pct": 0,
+    "local_tax": null,
+    "notes": "Capital income; flat 30% tax on capital gains, with loss offset and capital-deficit reductions. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "Domestic brokers typically report share disposals to Skatteverket; foreign brokers require taxpayer calculation and Schedule K4 reporting.",
+    "broker_reporting": "Domestic brokers typically report share disposals to Skatteverket; foreign brokers require taxpayer calculation and Schedule K4 reporting."
+  },
+  "wash_sale": {
+    "rule_exists": null,
+    "window_days": null,
+    "replacement_assets": "No specific statutory retail wash-sale window identified in sources retrieved.",
+    "consequence": null
+  },
+  "harvesting": {
+    "deadline": "Annual income tax return; K4 annex for shares and securities; exact 2027 dates apply to 2026 disposals.",
+    "trade_vs_settlement": null,
+    "cost_basis_methods": [
+      "average_cost_or_fifo_statutory_method_requires_review"
+    ],
+    "reporting_forms": [
+      "K4"
+    ],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": null,
+    "transaction_tax": null,
+    "exit_tax": "No general exit tax on private Swedish share holdings verified; deferral and treaty rules may apply to other assets."
+  },
+  "worked_examples": [
+    "No loss sale: assuming no other capital-income offsets and a 30% capital rate, €1,980-equivalent gain gives €594-equivalent tax; actual reporting and tax are in SEK using official FX rules.",
+    "Loss sale: if the €1,000-equivalent loss is a qualifying listed share loss, net €980 × 30% = €294-equivalent tax.",
+    "Loss larger than gains: net listed-share loss €1,000-equivalent remaining after gains is generally deductible at 70% in the capital deficit computation; the resulting tax reduction is not the same as a carried-forward capital loss.",
+    "365 vs 366 days: no general holding-period exemption for ordinary listed shares. ISK is a separate annual standard-income model."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "Do not treat ISK or capital insurance holdings as realised CGT; those are annual schablon-income systems.",
+      "A residual 70% loss deduction is not equivalent to carry-forward; unused deficit is generally handled under the tax credit rules for that year.",
+      "cost basis exact default",
+      "cross-category loss rules",
+      "trade/settlement date",
+      "2026 rate-credit boundaries"
+    ]
+  },
+  "confidence": {
+    "overall": "medium",
+    "unverified": [
+      "cost basis exact default",
+      "cross-category loss rules",
+      "trade/settlement date",
+      "2026 rate-credit boundaries"
+    ]
+  },
+  "open_questions": [
+    "Confirm FIFO vs average-cost formula for each share class and broker lot.",
+    "Confirm residual loss 70% reduction and capital-deficit tax reduction thresholds in 2026.",
+    "Confirm fund/ETF category and which unlisted funds are outside listed-share offset rules.",
+    "Confirm trade date, foreign currency conversion and cross-account matching.",
+    "Confirm no specific wash-sale rule in statutory text (not just absence in guidance).",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

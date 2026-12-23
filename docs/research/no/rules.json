@@ -1,0 +1,140 @@
+{
+  "country": "no",
+  "name": "Norway",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://www.skatteetaten.no/en/rates/factor-for-upward-adjustment-of-gainloss-or-dividend-on-shares/",
+      "title": "Factor for upward adjustment of gain/loss or dividend on shares",
+      "publisher": "Norwegian Tax Administration (Skatteetaten)",
+      "article": "2026 adjustment factor 1.72; effective 37.84%",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://www.skatteetaten.no/en/person/taxes/get-the-taxes-right/shares-and-securities/",
+      "title": "Shares and securities",
+      "publisher": "Norwegian Tax Administration (Skatteetaten)",
+      "article": "Shares, losses, shielding and ASK treatment",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "separate",
+    "time_test": {
+      "exists": false,
+      "days": null,
+      "applies_to": null
+    }
+  },
+  "loss_offset": {
+    "same_category_only": true,
+    "against_other_capital_income": false,
+    "against_ordinary_income": false,
+    "carry_forward_years": null,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": null,
+    "currency": "NOK",
+    "applies_to": "Annual shielding allowance may reduce share gains; exact amount depends on share/account history and is not a fixed personal allowance."
+  },
+  "rates": {
+    "capital_gains_pct": [
+      {
+        "up_to": null,
+        "rate_pct": 37.84
+      }
+    ],
+    "income_tax_pct": null,
+    "surtax_pct": null,
+    "social_pct": 0,
+    "health_pct": 0,
+    "local_tax": null,
+    "notes": "Share income category with gross-up factor; effective tax 37.84% for 2026. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "Norwegian brokers report through third-party reporting; foreign brokers require taxpayer reporting in annual tax return. ASK defers tax until withdrawals exceed deposits.",
+    "broker_reporting": "Norwegian brokers report through third-party reporting; foreign brokers require taxpayer reporting in annual tax return. ASK defers tax until withdrawals exceed deposits."
+  },
+  "wash_sale": {
+    "rule_exists": null,
+    "window_days": null,
+    "replacement_assets": "No numeric wash-sale window verified; general tax avoidance rules may apply.",
+    "consequence": null
+  },
+  "harvesting": {
+    "deadline": "Calendar income year; annual tax return and advance tax where required.",
+    "trade_vs_settlement": null,
+    "cost_basis_methods": [
+      "fifo"
+    ],
+    "reporting_forms": [],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": null,
+    "transaction_tax": null,
+    "exit_tax": "Norwegian exit tax on latent gains for shares/financial instruments has material rules; threshold, security scope and payment/deferral changed in recent years and require 2026 statute verification."
+  },
+  "worked_examples": [
+    "No loss sale: headline share-gain tax is 37.84% before shielding allowance. On 1,980 EUR-equivalent, gross tax would be 749.23 EUR-equivalent before NOK conversion and any unused shielding deduction.",
+    "Loss sale: if the 1,000 loss is eligible and both positions are ordinary share income, net 980 EUR-equivalent × 37.84% = 370.83 EUR-equivalent before shielding and currency conversion.",
+    "Loss larger than gains: net share loss is generally deductible within the share-income regime at the uplifted rate; exact carry/offset ledger and interaction with shielding must be computed under Norwegian rules, not a generic capital-loss carry.",
+    "365 vs 366 days: no general holding-period exemption; shielding allowance and ASK account rules matter instead."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "37.84% is effective rate from factor 1.72 applied to 22% base tax; it is not a nominal separate statutory CGT rate.",
+      "ASK and ordinary brokerage accounts require separate state machines.",
+      "Do not treat all equity ETFs as share-component products; determine share proportion and statutory category.",
+      "shielding allowance amount/carry",
+      "exit tax details",
+      "ETF share-component classification",
+      "loss carry mechanics"
+    ]
+  },
+  "confidence": {
+    "overall": "medium",
+    "unverified": [
+      "shielding allowance amount/carry",
+      "exit tax details",
+      "ETF share-component classification",
+      "loss carry mechanics"
+    ]
+  },
+  "open_questions": [
+    "Confirm 2026 shielding deduction, carry-forward and exact allocation by share class.",
+    "Confirm loss offset/carry and whether share losses can offset any other share income categories.",
+    "Confirm share savings account withdrawal rules and whether loss is recognised only on closure.",
+    "Confirm 2026 exit-tax threshold, payment/deferral and treatment of foreign share accounts.",
+    "Confirm currency conversion and trade date.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

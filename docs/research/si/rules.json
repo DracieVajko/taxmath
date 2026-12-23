@@ -1,0 +1,127 @@
+{
+  "country": "si",
+  "name": "Slovenia",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://www.fu.gov.si/davki_in_druge_dajatve/podrocja/dohodnina/dohodnina_dohodek_iz_kapitala",
+      "title": "Income tax – capital income",
+      "publisher": "Financial Administration of the Republic of Slovenia (FURS)",
+      "article": "Capital gains from securities, shares and investment coupons",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "separate",
+    "time_test": {
+      "exists": true,
+      "days": null,
+      "applies_to": "Holding-period rate bands are expressed in years; current 2026 schedule is not verified."
+    }
+  },
+  "loss_offset": {
+    "same_category_only": true,
+    "against_other_capital_income": null,
+    "against_ordinary_income": false,
+    "carry_forward_years": null,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": 0,
+    "currency": "EUR",
+    "applies_to": "No general personal annual allowance verified."
+  },
+  "rates": {
+    "capital_gains_pct": null,
+    "income_tax_pct": null,
+    "surtax_pct": null,
+    "social_pct": 0,
+    "health_pct": 0,
+    "local_tax": null,
+    "notes": "Separate capital-income tax on capital gains from securities. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates. Headline rate/tiers are described as source-reported or likely in research.md but are not sufficiently verified against the current 2026 consolidated primary statute; not an engine constant."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "Foreign broker gains generally self-reported to FURS; domestic intermediary withholding/reporting depends on instrument and account.",
+    "broker_reporting": "Foreign broker gains generally self-reported to FURS; domestic intermediary withholding/reporting depends on instrument and account."
+  },
+  "wash_sale": {
+    "rule_exists": null,
+    "window_days": null,
+    "replacement_assets": "No specific statutory wash-sale window verified; anti-abuse and rules for artificial loss may apply.",
+    "consequence": null
+  },
+  "harvesting": {
+    "deadline": "Annual return for capital gains from securities; filing deadline and form (DOHKAP) are set by FURS each year.",
+    "trade_vs_settlement": null,
+    "cost_basis_methods": [
+      "fifo"
+    ],
+    "reporting_forms": [],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": null,
+    "transaction_tax": null,
+    "exit_tax": "No general private-portfolio exit tax verified."
+  },
+  "worked_examples": [
+    "No loss sale: under the historic/likely sub-five-year 25% rate, €1,980 × 25% = €495. This is illustrative only; the precise 2026 rate schedule is not verified.",
+    "Loss sale: assuming same-category offset is permitted and the 25% rate applies, net €980 × 25% = €245; the loss matching and rate remain unverified.",
+    "Loss larger than gains: a net loss of €1,000 cannot be assumed to carry forward; confirm the current ZDoh-2 loss ledger before implementing.",
+    "365 vs 366 days: both remain within the under-five-year rate tier under the historic schedule; exact 2026 schedule and anniversary counting need statutory verification."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "Rates in summary are historic/likely schedule and are not encoded as confirmed 2026 tiers pending statutory audit.",
+      "Slovenia has separate individual investment account (INR) provisions which must not be conflated with standard taxable brokerage.",
+      "current 2026 holding-period schedule",
+      "loss carry/offset",
+      "ETF rules",
+      "cost basis and realization date"
+    ]
+  },
+  "confidence": {
+    "overall": "low",
+    "unverified": [
+      "current 2026 holding-period schedule",
+      "loss carry/offset",
+      "ETF rules",
+      "cost basis and realization date"
+    ]
+  },
+  "open_questions": [
+    "Verify 2026 progressive holding-period rates and exemption threshold in current ZDoh-2 amendments.",
+    "Confirm loss offset among shares and investment fund units, and carry-forward duration.",
+    "Confirm ETF classification and special INR regime transition.",
+    "Confirm trade/settlement realization date and cost basis.",
+    "Confirm transaction tax and exit/deemed-disposal rules.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

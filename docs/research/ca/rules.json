@@ -1,0 +1,146 @@
+{
+  "country": "ca",
+  "name": "Canada",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/t4037/capital-gains.html",
+      "title": "T4037 Capital Gains",
+      "publisher": "Canada Revenue Agency (CRA)",
+      "article": "Net capital losses: carry back 3 years, forward indefinitely",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/about-your-tax-return/completing-a-tax-return/reporting-income/line-12700-capital-gains/superficial-losses.html",
+      "title": "Superficial losses",
+      "publisher": "Canada Revenue Agency (CRA)",
+      "article": "30-day before/after identical property repurchase test",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://www.canada.ca/en/revenue-agency/news/newsroom/tax-tips/tax-tips-2025/update-cra-administration-proposed-capital-gains-taxation-changes.html",
+      "title": "Update on proposed capital gains taxation changes",
+      "publisher": "Canada Revenue Agency (CRA)",
+      "article": "2025 cancellation/update of proposed inclusion-rate increase",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "separate",
+    "time_test": {
+      "exists": false,
+      "days": null,
+      "applies_to": null
+    }
+  },
+  "loss_offset": {
+    "same_category_only": true,
+    "against_other_capital_income": false,
+    "against_ordinary_income": false,
+    "carry_forward_years": null,
+    "carry_back_years": 3,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": 0,
+    "currency": "CAD",
+    "applies_to": "No general annual CGT exemption for listed securities."
+  },
+  "rates": {
+    "capital_gains_pct": null,
+    "income_tax_pct": null,
+    "surtax_pct": null,
+    "social_pct": 0,
+    "health_pct": 0,
+    "local_tax": "Provincial/territorial income-tax rates apply to taxable capital gains as part of taxable income; province is required.",
+    "notes": "Capital gains included in taxable income at statutory inclusion rate; federal and provincial marginal rates apply. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "Canadian brokers report T5008 in applicable cases; taxpayer calculates adjusted cost base and reports Schedule 3. Foreign brokers may not issue Canadian slips.",
+    "broker_reporting": "Canadian brokers report T5008 in applicable cases; taxpayer calculates adjusted cost base and reports Schedule 3. Foreign brokers may not issue Canadian slips."
+  },
+  "wash_sale": {
+    "rule_exists": true,
+    "window_days": 30,
+    "replacement_assets": "Identical property acquired by taxpayer or affiliated person in period beginning 30 days before and ending 30 days after disposition, with ownership at end of period.",
+    "consequence": "Loss is a superficial loss and is denied currently; generally added to adjusted cost base of replacement property under statutory conditions."
+  },
+  "harvesting": {
+    "deadline": "Annual T1 income tax return; capital gains reported on Schedule 3. Foreign property reporting (T1135) if specified foreign property cost exceeds threshold.",
+    "trade_vs_settlement": null,
+    "cost_basis_methods": [
+      "average_cost_acb_per_identical_property"
+    ],
+    "reporting_forms": [
+      "T1",
+      "Schedule 3",
+      "T1135 if applicable"
+    ],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": null,
+    "transaction_tax": null,
+    "exit_tax": "Deemed disposition at fair market value on emigration for many capital properties, subject to exclusions and deferral; shares/ETF holdings may qualify."
+  },
+  "worked_examples": [
+    "No loss sale: capital gain 1,980 EUR-equivalent is translated into CAD using the applicable event-date exchange rates. At a 50% inclusion rate, 990 EUR-equivalent enters taxable income before applying federal/provincial marginal rates.",
+    "Loss sale: net capital gain 980 EUR-equivalent, assuming both transactions are eligible and no superficial-loss rule applies. Taxable capital gain at 50% inclusion = 490 EUR-equivalent, converted transaction by transaction to CAD.",
+    "Loss larger than gains: net capital loss 1,000 EUR-equivalent is not deductible against ordinary income; it may be carried back three taxation years or forward indefinitely to offset taxable capital gains.",
+    "365 vs 366 days: no general holding-period exemption or discount for ordinary Canadian listed shares. A superficial loss can be denied if identical property is acquired within the statutory 30-day window."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "ACB is averaged across identical properties; no specific-lot selection for identical shares.",
+      "Province/territory required to estimate tax rate.",
+      "T1135 foreign-property reporting may be relevant even though it does not itself impose capital gains tax.",
+      "2026 enacted inclusion rate check",
+      "provincial rate table",
+      "trade date and FX basis",
+      "specific ETF identification"
+    ]
+  },
+  "confidence": {
+    "overall": "medium",
+    "unverified": [
+      "2026 enacted inclusion rate check",
+      "provincial rate table",
+      "trade date and FX basis",
+      "specific ETF identification"
+    ]
+  },
+  "open_questions": [
+    "Confirm 50% inclusion rate is unchanged for all 2026 capital gains through enacted Finance Act / ITA text.",
+    "Confirm capital gains inclusion rate treatment for high-value gains and any 2026 draft proposals not enacted.",
+    "Confirm FX conversion method, transaction dates and ACB pooling for foreign brokerage accounts.",
+    "Confirm superficial-loss affiliated-person scope and ETF replacement equivalence.",
+    "Confirm provincial tax, AMT and principal-residence rules are out of scope.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

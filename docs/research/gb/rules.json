@@ -1,0 +1,154 @@
+{
+  "country": "gb",
+  "name": "United Kingdom",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://www.gov.uk/capital-gains-tax/rates",
+      "title": "Capital Gains Tax rates",
+      "publisher": "HM Revenue & Customs (HMRC)",
+      "article": "2026/27 rates, 18% / 24%",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://www.gov.uk/government/publications/shares-and-capital-gains-tax-hs284-self-assessment-helpsheet/hs284-shares-and-capital-gains-tax-2026",
+      "title": "HS284 Shares and Capital Gains Tax 2026",
+      "publisher": "HM Revenue & Customs (HMRC)",
+      "article": "Same-day, 30-day and Section 104 pool matching",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://www.gov.uk/hmrc-internal-manuals/capital-gains-manual/cg51555",
+      "title": "Share identification rules",
+      "publisher": "HM Revenue & Customs (HMRC)",
+      "article": "TCGA 1992 §106A share matching rules",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "separate",
+    "time_test": {
+      "exists": false,
+      "days": null,
+      "applies_to": null
+    }
+  },
+  "loss_offset": {
+    "same_category_only": true,
+    "against_other_capital_income": false,
+    "against_ordinary_income": false,
+    "carry_forward_years": null,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": 3000,
+    "currency": "GBP",
+    "applies_to": "Annual exempt amount for total chargeable gains, shared across assets."
+  },
+  "rates": {
+    "capital_gains_pct": [
+      {
+        "up_to": null,
+        "rate_pct": 18
+      },
+      {
+        "up_to": null,
+        "rate_pct": 24
+      }
+    ],
+    "income_tax_pct": null,
+    "surtax_pct": null,
+    "social_pct": 0,
+    "health_pct": 0,
+    "local_tax": null,
+    "notes": "Separate Capital Gains Tax regime. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "No general broker withholding on share CGT; taxpayer self-reports through Self Assessment or UK property/CGT real-time service where relevant. Reportable gains/losses may require UK return.",
+    "broker_reporting": "No general broker withholding on share CGT; taxpayer self-reports through Self Assessment or UK property/CGT real-time service where relevant. Reportable gains/losses may require UK return."
+  },
+  "wash_sale": {
+    "rule_exists": false,
+    "window_days": null,
+    "replacement_assets": "UK share identification rules match same-day acquisitions and acquisitions within 30 days after disposal before using the Section 104 pool; this is a basis-matching rule, not a U.S.-style wash-sale loss prohibition.",
+    "consequence": "Acquired shares are matched under TCGA 1992 §106A; do not model this as automatic loss disallowance."
+  },
+  "harvesting": {
+    "deadline": "UK tax year 6 April–5 April; disposal date generally unconditional contract date. Self Assessment filing and payment deadlines apply after the tax year.",
+    "trade_vs_settlement": "trade_date",
+    "cost_basis_methods": [
+      "same_day",
+      "30_day_matching",
+      "section_104_pool"
+    ],
+    "reporting_forms": [
+      "Self Assessment",
+      "SA108"
+    ],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": "Stamp Duty Reserve Tax (SDRT) / Stamp Duty generally 0.5% on certain purchases of UK shares; not a tax on the seller’s capital gain.",
+    "transaction_tax": "SDRT/Stamp Duty on purchases; rates and exceptions depend on instrument and settlement system.",
+    "exit_tax": "UK does not generally impose a broad CGT exit tax on ordinary individuals leaving, but temporary non-residence rules may tax gains on return; special share/fund rules apply."
+  },
+  "worked_examples": [
+    "No loss sale: annual exempt amount is £3,000. The €1,980 gain must be translated to GBP at HMRC rules; tax is zero only if aggregate chargeable gains for the UK tax year remain within £3,000.",
+    "Loss sale: gain and loss are computed in GBP under transaction-date FX; if both are eligible, net gain is 980 EUR-equivalent but not a reportable GBP tax base until converted lot by lot. Annual £3,000 exemption applies to total gains.",
+    "Loss larger than gains: eligible net capital losses can be carried forward indefinitely if claimed within the required time; they cannot generally offset ordinary income.",
+    "365 vs 366 days: no general holding-period exemption. Same-day/30-day acquisition matching and Section 104 pooling are basis-identification rules, not a holding-period tax rate."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "UK tax year is not calendar year; module must use 6 April–5 April.",
+      "30-day rule is share identification/cost-basis matching, not an automatic wash-sale loss disallowance.",
+      "18%/24% depend on the unused basic-rate band, not a flat rate for all gains.",
+      "exact threshold interaction with income tax band",
+      "foreign exchange conversion",
+      "ETF/offshore fund-specific rules"
+    ]
+  },
+  "confidence": {
+    "overall": "medium",
+    "unverified": [
+      "exact threshold interaction with income tax band",
+      "foreign exchange conversion",
+      "ETF/offshore fund-specific rules"
+    ]
+  },
+  "open_questions": [
+    "Confirm current annual exempt amount and rate applicability for tax year 2026/27.",
+    "Confirm if non-resident temporary absence rules capture this profile’s share disposals.",
+    "Confirm foreign currency conversion method and reportable disposal thresholds.",
+    "Confirm ETF classification including offshore funds, reporting funds and accumulation units.",
+    "Confirm trade date rule for all listed instruments and stamp duty exceptions.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

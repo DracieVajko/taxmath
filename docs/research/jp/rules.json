@@ -1,0 +1,142 @@
+{
+  "country": "jp",
+  "name": "Japan",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1474.htm",
+      "title": "Listed shares: losses from sale",
+      "publisher": "National Tax Agency of Japan (NTA)",
+      "article": "Listed-share loss offset and three-year carry-forward",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1463.htm",
+      "title": "Taxation on transfer of listed shares",
+      "publisher": "National Tax Agency of Japan (NTA)",
+      "article": "Separate taxation and listed share gains",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "separate",
+    "time_test": {
+      "exists": false,
+      "days": null,
+      "applies_to": null
+    }
+  },
+  "loss_offset": {
+    "same_category_only": true,
+    "against_other_capital_income": true,
+    "against_ordinary_income": false,
+    "carry_forward_years": 3,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": 0,
+    "currency": "JPY",
+    "applies_to": "No general annual share capital-gain allowance."
+  },
+  "rates": {
+    "capital_gains_pct": [
+      {
+        "up_to": null,
+        "rate_pct": 15
+      }
+    ],
+    "income_tax_pct": null,
+    "surtax_pct": 0.315,
+    "social_pct": 0,
+    "health_pct": 0,
+    "local_tax": "5% individual inhabitant/resident tax is added to the 15% national rate and 0.315% reconstruction special income tax.",
+    "notes": "Separate taxation of listed-share capital gains under Income Tax Act; resident tax is a parallel layer. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates. Combined statutory headline = 15% national + 0.315% reconstruction surtax + 5% resident tax = 20.315%."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "Specified account (源泉徴収あり) brokers calculate/withhold national and resident tax; general accounts and foreign brokers require self-reporting. NISA account losses are not deductible.",
+    "broker_reporting": "Specified account (源泉徴収あり) brokers calculate/withhold national and resident tax; general accounts and foreign brokers require self-reporting. NISA account losses are not deductible."
+  },
+  "wash_sale": {
+    "rule_exists": null,
+    "window_days": null,
+    "replacement_assets": "No specific statutory wash-sale window verified for ordinary listed shares; anti-avoidance and account rules may apply.",
+    "consequence": null
+  },
+  "harvesting": {
+    "deadline": "Annual income tax return generally due 15 March; losses must be claimed in annual return to carry forward. Specified account withholding may satisfy tax for qualifying cases.",
+    "trade_vs_settlement": null,
+    "cost_basis_methods": [
+      "broker_specific_account_basis"
+    ],
+    "reporting_forms": [
+      "Income tax return; specified-account annual statement"
+    ],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": null,
+    "transaction_tax": "No general Japanese stamp tax on ordinary listed market share sale verified.",
+    "exit_tax": "Exit taxation may apply to high-value financial assets on departure under special rules; threshold and instrument coverage require separate verification."
+  },
+  "worked_examples": [
+    "No loss sale: assuming listed share separate taxation, €1,980 × 20.315% = €402.24 (rounded to cents for illustration; actual return is in JPY and follows NTA rounding rules).",
+    "Loss sale: if eligible for offset against listed-share gains, net €980 × 20.315% = €199.09.",
+    "Loss larger than gains: net loss €1,000 may be carried forward for three years if the required return is filed; offset is limited to eligible listed-share gains and qualifying elected dividends.",
+    "365 vs 366 days: no general holding-period exemption for listed shares under separate taxation."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "20.315% combines national income tax, reconstruction special income tax and local resident tax.",
+      "Loss carry-forward is contingent on filing and limited to eligible listed-share transactions; general/unlisted shares differ.",
+      "Broker withholding in specified accounts can mean no extra return in some situations, but loss carry claims generally require filing.",
+      "ETF classification exact scope",
+      "FX method",
+      "cost basis",
+      "exit tax thresholds"
+    ]
+  },
+  "confidence": {
+    "overall": "medium",
+    "unverified": [
+      "ETF classification exact scope",
+      "FX method",
+      "cost basis",
+      "exit tax thresholds"
+    ]
+  },
+  "open_questions": [
+    "Confirm 20.315% rate applies identically to all ETF units and foreign-listed products.",
+    "Confirm current 2026 NISA/ordinary account boundaries and non-deductibility of NISA losses.",
+    "Confirm acquisition cost method and broker account lot matching.",
+    "Confirm foreign currency conversion rate and sale date.",
+    "Confirm exit tax thresholds and residency rules for high-value assets.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

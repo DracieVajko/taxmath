@@ -1,0 +1,178 @@
+{
+  "country": "sk",
+  "name": "Slovakia",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://static.slov-lex.sk/static/SK/ZZ/2003/595/20260101.print.html",
+      "title": "Act No. 595/2003 Coll. on Income Tax – 1 January 2026 consolidated text",
+      "publisher": "Slov-Lex / Ministry of Justice of the Slovak Republic",
+      "article": "§§4, 8(1)(e), 9(1)(i), 9(1)(k), taxable income, exemptions and rates",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://podpora.financnasprava.sk/575795-Pr%C3%ADjmy-fyzickej-osoby-z-predaja-cennych-papierov",
+      "title": "Income of an individual from sale of securities",
+      "publisher": "Financial Administration of the Slovak Republic",
+      "article": "§8(1)(e), acquisition costs, loss not recognised beyond proceeds, €500 exemption",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://podpora.financnasprava.sk/798719-Oslobodenie-pr%C3%ADjmov-z-predaja-cennych-papierov",
+      "title": "Exemption of income from sale of securities",
+      "publisher": "Financial Administration of the Slovak Republic",
+      "article": "§9(1)(k), dual one-year test: ownership and regulated-market admission",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://www.financnasprava.sk/sk/podnikatelia/dane/dan-z-prijmov/fyzicke-osoby/informovanie-dan-prijem-fo",
+      "title": "Information on individual income tax",
+      "publisher": "Financial Administration of the Slovak Republic",
+      "article": "2026 progressive rates for personal income tax",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://static.slov-lex.sk/static/SK/ZZ/2004/580/20260701.print.html",
+      "title": "Act No. 580/2004 Coll. on Health Insurance – 1 July 2026 consolidated text",
+      "publisher": "Slov-Lex / Ministry of Justice of the Slovak Republic",
+      "article": "§13(7), §38ezk; assessment base and 2026/27 contribution rates",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "ordinary_income",
+    "time_test": {
+      "exists": true,
+      "days": null,
+      "applies_to": "Both security ownership and admission to a regulated market must each exceed one year; calendar-date computation and statutory exceptions apply. Do not use a fixed 365-day proxy."
+    }
+  },
+  "loss_offset": {
+    "same_category_only": null,
+    "against_other_capital_income": false,
+    "against_ordinary_income": false,
+    "carry_forward_years": 0,
+    "carry_back_years": 0,
+    "notes": "No negative loss can be created where acquisition and related expenses exceed proceeds; no carry-forward of such non-recognised excess is identified. Whether a negative amount from one disposal offsets a separate positive §8 disposal in the same year is unresolved."
+  },
+  "allowance": {
+    "amount": 500,
+    "currency": "EUR",
+    "applies_to": "Annual shared exemption for specified §8/other income under §9(1)(i); not a dedicated net securities profit allowance."
+  },
+  "rates": {
+    "capital_gains_pct": null,
+    "income_tax_pct": [
+      {
+        "up_to": 43983.32,
+        "rate_pct": 19
+      },
+      {
+        "up_to": 60349.21,
+        "rate_pct": 25
+      },
+      {
+        "up_to": 75010.32,
+        "rate_pct": 30
+      },
+      {
+        "up_to": null,
+        "rate_pct": 35
+      }
+    ],
+    "surtax_pct": null,
+    "social_pct": 0,
+    "health_pct": 16,
+    "local_tax": null,
+    "notes": "Other income under §8(1)(e), not an independent CGT schedule; qualifying regulated-market securities can be exempt under §9. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "No general final tax withholding by foreign retail brokers; report taxable sales in Type B individual income tax return. Health insurer reconciles contribution after annual settlement for relevant insured persons.",
+    "broker_reporting": "No general final tax withholding by foreign retail brokers; report taxable sales in Type B individual income tax return. Health insurer reconciles contribution after annual settlement for relevant insured persons."
+  },
+  "wash_sale": {
+    "rule_exists": null,
+    "window_days": null,
+    "replacement_assets": "No specific numeric statutory wash-sale window verified; general anti-abuse principle applies.",
+    "consequence": null
+  },
+  "harvesting": {
+    "deadline": "Calendar year; Type B tax return normally by 31 March following year, with extension where legally available (including foreign-source income).",
+    "trade_vs_settlement": null,
+    "cost_basis_methods": [
+      "documented_acquisition_cost"
+    ],
+    "reporting_forms": [
+      "Type B personal income tax return"
+    ],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": null,
+    "transaction_tax": null,
+    "exit_tax": "No general deemed disposal on emigration for ordinary private listed securities confirmed; EU/EEA and business-asset rules must be separated."
+  },
+  "worked_examples": [
+    "Conditional: no loss sale, taxable gain €1,980; annual shared exemption €500 leaves €1,480 in §8 tax base before aggregation with other taxable bases. Income tax must be computed against the taxpayer’s total §4(1)(a) base and progressive thresholds; health insurance contribution is conditional on insured status and statutory assessment rules.",
+    "Loss sale: a €1,000 acquisition-cost loss cannot itself be deducted as a negative amount. Whether it may reduce a separate positive §8 sale gain in the same year is not conclusively resolved by the sources retrieved; do not net automatically. If same-year set-off is ruled out, taxable gain remains €1,980 before €500 exemption; if allowed, it is €980 before exemption.",
+    "Loss larger than gains: excess expenses cannot create negative §8 income; no carry-forward of the excess is identified.",
+    "365 vs 366 days: the exempt bucket requires both periods to be more than one year; exactly 365 days is not safely equivalent to “more than one year”. Use calendar anniversary plus the exact statutory counting convention; 366 days may still fail if regulated-market admission has not exceeded one year."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "The supplied reference implementation is not legally equivalent: it incorrectly models a generic <1-year taxable bucket; exemption requires both >1 year ownership and >1 year regulated-market admission.",
+      "Private securities sale is §8(1)(e) other income, not ordinary §7 capital income.",
+      "A loss cannot be created where acquisition and related expenses exceed sale proceeds; no carry-forward of that excess is supported.",
+      "€500 exemption is shared among specified income categories, not a securities-only net capital-gain deduction.",
+      "2026 personal income-tax brackets shown: 19%, 25%, 30%, 35% with thresholds from FS 2026 guidance.",
+      "16% health contribution is the 2026 statutory rate for persons within the relevant health-insurance assessment base; not a universally applicable flat surcharge for every investor.",
+      "within-year cross-disposal netting rule",
+      "health contribution applicability by insurance status",
+      "trade date/settlement date",
+      "ETF qualification"
+    ]
+  },
+  "confidence": {
+    "overall": "medium",
+    "unverified": [
+      "within-year cross-disposal netting rule",
+      "health contribution applicability by insurance status",
+      "trade date/settlement date",
+      "ETF qualification"
+    ]
+  },
+  "open_questions": [
+    "Confirm whether two separate §8 securities disposal gains/losses may be offset against one another within the same tax year despite the prohibition on creating a negative loss; statutory text and FS FAQ require harmonised interpretation.",
+    "Confirm whether the relevant 16% health rate applies to every resident investor, and how EU/EEA insured or otherwise exempt persons are handled.",
+    "Confirm trade date vs settlement date for exchange disposals.",
+    "Confirm ETF unit legal classification and whether units admitted to regulated market satisfy §9(1)(k).",
+    "Confirm exact scope of the shared €500 exemption when multiple §8 income types coexist.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

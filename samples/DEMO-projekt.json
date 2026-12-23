@@ -1,0 +1,445 @@
+{
+ "version": 1,
+ "settings": {
+  "year": 2026,
+  "other_tax_base": "20000"
+ },
+ "statements": [
+  {
+   "schema": 1,
+   "broker": "Trading 212",
+   "source_file": "DEMO-trading212.csv",
+   "events": [
+    {
+     "kind": "buy",
+     "time": "2024-01-10T15:30:00",
+     "asset": "stock",
+     "quantity": "10",
+     "amount": {
+      "amount": "1000",
+      "currency": "EUR"
+     },
+     "fees": [
+      {
+       "amount": "1.5",
+       "currency": "EUR"
+      }
+     ],
+     "symbol": "ACME",
+     "isin": "US0000000001",
+     "name": "Acme Demo Inc",
+     "id": "E1"
+    },
+    {
+     "kind": "buy",
+     "time": "2025-06-10T15:30:00",
+     "asset": "stock",
+     "quantity": "10",
+     "amount": {
+      "amount": "1500",
+      "currency": "EUR"
+     },
+     "fees": [
+      {
+       "amount": "1.5",
+       "currency": "EUR"
+      }
+     ],
+     "symbol": "ACME",
+     "isin": "US0000000001",
+     "name": "Acme Demo Inc",
+     "id": "E2"
+    },
+    {
+     "kind": "buy",
+     "time": "2025-02-03T09:00:00",
+     "asset": "etf",
+     "quantity": "20",
+     "amount": {
+      "amount": "2000",
+      "currency": "EUR"
+     },
+     "fees": [],
+     "symbol": "WRLD",
+     "isin": "IE0000000002",
+     "name": "Demo World UCITS ETF Dist",
+     "id": "E3"
+    },
+    {
+     "kind": "dividend",
+     "time": "2026-03-16T10:00:00",
+     "asset": "stock",
+     "amount": {
+      "amount": "68",
+      "currency": "EUR"
+     },
+     "net_of_tax": true,
+     "tax_withheld": {
+      "amount": "15",
+      "currency": "USD"
+     },
+     "symbol": "ACME",
+     "isin": "US0000000001",
+     "name": "Acme Demo Inc",
+     "id": "e083eceb96187402-1"
+    },
+    {
+     "kind": "dividend",
+     "time": "2026-03-20T10:00:00",
+     "asset": "etf",
+     "amount": {
+      "amount": "50",
+      "currency": "EUR"
+     },
+     "net_of_tax": true,
+     "tax_withheld": null,
+     "symbol": "WRLD",
+     "isin": "IE0000000002",
+     "name": "Demo World UCITS ETF Dist",
+     "id": "cfd4d23cc8a1d0ee-1"
+    },
+    {
+     "kind": "interest",
+     "time": "2026-04-01T02:00:00",
+     "amount": {
+      "amount": "10",
+      "currency": "EUR"
+     },
+     "symbol": "",
+     "isin": "",
+     "name": "Interest on cash",
+     "id": "I1"
+    },
+    {
+     "kind": "sell",
+     "time": "2026-05-04T15:45:00",
+     "asset": "stock",
+     "quantity": "15",
+     "amount": {
+      "amount": "3300",
+      "currency": "EUR"
+     },
+     "fees": [
+      {
+       "amount": "3",
+       "currency": "EUR"
+      }
+     ],
+     "symbol": "ACME",
+     "isin": "US0000000001",
+     "name": "Acme Demo Inc",
+     "id": "E4"
+    }
+   ],
+   "skipped": [],
+   "warnings": []
+  },
+  {
+   "schema": 1,
+   "broker": "eToro",
+   "source_file": "DEMO-etoro.xlsx",
+   "events": [
+    {
+     "kind": "closed_position",
+     "time": "2026-07-15T15:00:00",
+     "asset": "stock",
+     "quantity": "10",
+     "opened": "2026-01-15T14:30:00",
+     "cost": {
+      "amount": "1000",
+      "currency": "USD"
+     },
+     "proceeds": {
+      "amount": "750",
+      "currency": "USD"
+     },
+     "symbol": "Demo Motors",
+     "isin": "US0000000003",
+     "name": "Demo Motors",
+     "id": "1001"
+    },
+    {
+     "kind": "derivative_result",
+     "time": "2026-02-10T10:00:00",
+     "result": {
+      "amount": "375",
+      "currency": "USD"
+     },
+     "fees": [
+      {
+       "amount": "12.5",
+       "currency": "USD"
+      }
+     ],
+     "symbol": "Gold",
+     "isin": "",
+     "name": "Gold",
+     "id": "1002"
+    },
+    {
+     "kind": "closed_position",
+     "time": "2026-09-01T10:00:00",
+     "asset": "crypto",
+     "quantity": "0.02",
+     "opened": "2024-01-05T10:00:00",
+     "cost": {
+      "amount": "1000",
+      "currency": "USD"
+     },
+     "proceeds": {
+      "amount": "1600",
+      "currency": "USD"
+     },
+     "symbol": "Bitcoin",
+     "isin": "",
+     "name": "Bitcoin",
+     "id": "1003"
+    },
+    {
+     "kind": "dividend",
+     "time": "2026-03-20T00:00:00",
+     "asset": "stock",
+     "symbol": "Demo Motors",
+     "name": "Demo Motors",
+     "isin": "GB0000000004",
+     "amount": {
+      "amount": "10",
+      "currency": "USD"
+     },
+     "net_of_tax": true,
+     "tax_withheld": null,
+     "id": "618e5eda0340d5ae-1"
+    }
+   ],
+   "skipped": [],
+   "warnings": []
+  },
+  {
+   "schema": 1,
+   "broker": "XTB",
+   "source_file": "DEMO-xtb.xlsx",
+   "events": [
+    {
+     "kind": "closed_position",
+     "time": "2026-03-05T09:00:00",
+     "asset": "stock",
+     "quantity": "5",
+     "opened": "2026-01-05T09:00:00",
+     "cost": {
+      "amount": "200",
+      "currency": "EUR"
+     },
+     "proceeds": {
+      "amount": "300",
+      "currency": "EUR"
+     },
+     "symbol": "DEMO.DE",
+     "name": "DEMO.DE",
+     "fees": [],
+     "id": "2001-20260305090000-5"
+    },
+    {
+     "kind": "derivative_result",
+     "time": "2026-02-03T09:00:00",
+     "result": {
+      "amount": "-50",
+      "currency": "EUR"
+     },
+     "symbol": "OIL.WTI",
+     "name": "OIL.WTI",
+     "fees": [
+      {
+       "amount": "2",
+       "currency": "EUR"
+      }
+     ],
+     "id": "2002-20260203090000-0.1"
+    },
+    {
+     "kind": "interest",
+     "time": "2026-03-01T09:00:00",
+     "name": "Úrok XTB",
+     "amount": {
+      "amount": "1.5",
+      "currency": "EUR"
+     },
+     "id": "4"
+    },
+    {
+     "kind": "dividend",
+     "time": "2026-02-16T09:00:00",
+     "asset": "stock",
+     "symbol": "DEMO.DE",
+     "name": "DEMO.DE",
+     "country": "DE",
+     "amount": {
+      "amount": "20",
+      "currency": "EUR"
+     },
+     "net_of_tax": false,
+     "tax_withheld": {
+      "amount": "5.27",
+      "currency": "EUR"
+     },
+     "id": "div-2"
+    }
+   ],
+   "skipped": [],
+   "warnings": [
+    "XTB neuvádza ISIN: v Nástrojoch označ ETF a skontroluj štát pri dividendách"
+   ]
+  },
+  {
+   "schema": 1,
+   "broker": "Interactive Brokers",
+   "source_file": "DEMO-ibkr.csv",
+   "events": [
+    {
+     "kind": "buy",
+     "time": "2026-01-12T10:00:00",
+     "asset": "stock",
+     "quantity": "10",
+     "amount": {
+      "amount": "500",
+      "currency": "USD"
+     },
+     "fees": [
+      {
+       "amount": "1.25",
+       "currency": "USD"
+      }
+     ],
+     "symbol": "DEMX",
+     "isin": "US0000000005",
+     "name": "DEMO X CORP",
+     "id": "c16e60da9a98550b-1"
+    },
+    {
+     "kind": "sell",
+     "time": "2026-06-12T10:00:00",
+     "asset": "stock",
+     "quantity": "10",
+     "amount": {
+      "amount": "750",
+      "currency": "USD"
+     },
+     "fees": [
+      {
+       "amount": "1.25",
+       "currency": "USD"
+      }
+     ],
+     "symbol": "DEMX",
+     "isin": "US0000000005",
+     "name": "DEMO X CORP",
+     "id": "59769278da498af9-1"
+    },
+    {
+     "kind": "dividend",
+     "time": "2026-04-15T00:00:00",
+     "symbol": "DEMX",
+     "isin": "US0000000005",
+     "name": "DEMO X CORP",
+     "country": "US",
+     "asset": "stock",
+     "amount": {
+      "amount": "10",
+      "currency": "USD"
+     },
+     "net_of_tax": false,
+     "tax_withheld": {
+      "amount": "1.5",
+      "currency": "USD"
+     },
+     "id": "b5f16ca56ec7513b-1"
+    }
+   ],
+   "skipped": [],
+   "warnings": []
+  },
+  {
+   "schema": 1,
+   "broker": "Kryptoburza DEMO",
+   "source_file": "DEMO-vlastne.csv",
+   "events": [
+    {
+     "kind": "buy",
+     "time": "2026-02-01T10:00:00",
+     "asset": "crypto",
+     "quantity": "0.1",
+     "amount": {
+      "amount": "5000",
+      "currency": "EUR"
+     },
+     "symbol": "BTC",
+     "isin": "",
+     "name": "Bitcoin",
+     "country": "",
+     "fees": [
+      {
+       "amount": "5",
+       "currency": "EUR"
+      }
+     ],
+     "id": "k1"
+    },
+    {
+     "kind": "sell",
+     "time": "2026-03-01T10:00:00",
+     "asset": "crypto",
+     "quantity": "0.04",
+     "amount": {
+      "amount": "2400",
+      "currency": "EUR"
+     },
+     "symbol": "BTC",
+     "isin": "",
+     "name": "Bitcoin",
+     "country": "",
+     "fees": [
+      {
+       "amount": "2",
+       "currency": "EUR"
+      }
+     ],
+     "id": "k2"
+    },
+    {
+     "kind": "buy",
+     "time": "2026-03-01T10:00:00",
+     "asset": "crypto",
+     "quantity": "1",
+     "amount": {
+      "amount": "2400",
+      "currency": "EUR"
+     },
+     "symbol": "ETH",
+     "isin": "",
+     "name": "Ether",
+     "country": "",
+     "fees": [],
+     "id": "k3"
+    },
+    {
+     "kind": "sell",
+     "time": "2026-10-01T10:00:00",
+     "asset": "crypto",
+     "quantity": "1",
+     "amount": {
+      "amount": "2000",
+      "currency": "EUR"
+     },
+     "symbol": "ETH",
+     "isin": "",
+     "name": "Ether",
+     "country": "",
+     "fees": [],
+     "id": "k4"
+    }
+   ],
+   "skipped": [],
+   "warnings": []
+  }
+ ],
+ "rates_file": "DEMO-kurzy.csv"
+}

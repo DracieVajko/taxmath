@@ -1,0 +1,136 @@
+{
+  "country": "lt",
+  "name": "Lithuania",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://www.vmi.lt/evmi/kaip-apmokestinamos-finansini%C5%B3-priemoni%C5%B3-pardavimo-pajamos-",
+      "title": "How are proceeds from sale of financial instruments taxed?",
+      "publisher": "Lithuanian State Tax Inspectorate (VMI)",
+      "article": "Financial instrument sales, acquisition costs and annual €500 exemption",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://www.vmi.lt/evmi/5737",
+      "title": "Taxation of residents / financial instruments",
+      "publisher": "Lithuanian State Tax Inspectorate (VMI)",
+      "article": "Personal income tax treatment of financial instrument disposal",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "separate",
+    "time_test": {
+      "exists": null,
+      "days": null,
+      "applies_to": "Any five-year holding-related provision is unverified and must not be activated as a tax test."
+    }
+  },
+  "loss_offset": {
+    "same_category_only": null,
+    "against_other_capital_income": null,
+    "against_ordinary_income": false,
+    "carry_forward_years": null,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": 500,
+    "currency": "EUR",
+    "applies_to": "Annual exemption on qualifying financial-instrument disposal gains in ordinary account; not available in the same manner under investment-account regime."
+  },
+  "rates": {
+    "capital_gains_pct": null,
+    "income_tax_pct": null,
+    "surtax_pct": null,
+    "social_pct": 0,
+    "health_pct": 0,
+    "local_tax": null,
+    "notes": "Property-disposal income / financial-instrument gains in personal income tax; separate investment-account regime. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates. Reported 2026 rate bands were not retained because thresholds and scope were not verified at statutory level."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "Domestic brokers may report; foreign-account income and financial-instrument gains generally self-reported in annual GPM return.",
+    "broker_reporting": "Domestic brokers may report; foreign-account income and financial-instrument gains generally self-reported in annual GPM return."
+  },
+  "wash_sale": {
+    "rule_exists": null,
+    "window_days": null,
+    "replacement_assets": "No specific statutory retail wash-sale window verified.",
+    "consequence": null
+  },
+  "harvesting": {
+    "deadline": "Annual GPM311 return; ordinary filing deadline generally 1 May following year, subject to official 2026 instruction.",
+    "trade_vs_settlement": null,
+    "cost_basis_methods": [
+      "documented_acquisition_cost"
+    ],
+    "reporting_forms": [],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": null,
+    "transaction_tax": null,
+    "exit_tax": "Exit tax on ordinary individual share portfolio not verified."
+  },
+  "worked_examples": [
+    "No loss sale: ordinary account gain is reduced by the stated €500 annual exemption if the transaction qualifies; €1,980 − €500 = €1,480 taxable amount before the applicable 2026 rate. The rate band and threshold are deliberately null pending official statutory verification.",
+    "Loss sale: the effect of a €1,000 realised loss on another securities gain is not verified. Do not calculate 1,480 − 1,000 unless current GPM law confirms netting order before the annual exemption.",
+    "Loss larger than gains: no carry-forward or ordinary-income offset is asserted. Preserve the disposal-level loss record for review but do not book a tax loss asset.",
+    "365 vs 366 days: the reported five-year holding provision was not verified as a general securities exemption; no time test should be enabled in production from this package."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "The four nominal rate values shown are indicative only pending official 2026 thresholds; band boundaries are intentionally null.",
+      "Do not interpret the five-year rule as automatically tax-free without current statute.",
+      "2026 progressive thresholds",
+      "five-year treatment exact scope",
+      "loss offset/carry",
+      "ETF classification",
+      "trade date"
+    ]
+  },
+  "confidence": {
+    "overall": "low",
+    "unverified": [
+      "2026 progressive thresholds",
+      "five-year treatment exact scope",
+      "loss offset/carry",
+      "ETF classification",
+      "trade date"
+    ]
+  },
+  "open_questions": [
+    "Verify exact 2026 income-tax bands and annual VDU thresholds; do not populate band boundaries from estimates.",
+    "Verify five-year holding treatment and whether it is a separate rate or exemption.",
+    "Confirm losses between securities and carry-forward under current GPM law.",
+    "Confirm investment-account election and €500 exemption interaction.",
+    "Confirm ETF unit tax categories and FX conversion.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

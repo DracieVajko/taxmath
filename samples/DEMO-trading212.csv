@@ -1,0 +1,9 @@
+Action,Time,ISIN,Ticker,Name,No. of shares,Price / share,Currency (Price / share),Exchange rate,Result,Currency (Result),Total,Currency (Total),Withholding tax,Currency (Withholding tax),Notes,ID,Currency conversion fee,Currency (Currency conversion fee)
+Deposit,2024-01-02 08:00:00,,,,,,,,,,10000.00,EUR,,,,D1,,
+Market buy,2024-01-10 15:30:00,US0000000001,ACME,Acme Demo Inc,10,,,,,,1001.50,EUR,,,,E1,1.50,EUR
+Market buy,2025-06-10 15:30:00,US0000000001,ACME,Acme Demo Inc,10,,,,,,1501.50,EUR,,,,E2,1.50,EUR
+Market buy,2025-02-03 09:00:00,IE0000000002,WRLD,Demo World UCITS ETF Dist,20,,,,,,2000.00,EUR,,,,E3,,
+Dividend (Dividend),2026-03-16 10:00:00,US0000000001,ACME,Acme Demo Inc,20,,,,,,68.00,EUR,15.00,USD,,,,
+Dividend (Dividend),2026-03-20 10:00:00,IE0000000002,WRLD,Demo World UCITS ETF Dist,20,,,,,,50.00,EUR,,,,,,
+Interest on cash,2026-04-01 02:00:00,,,,,,,,,,10.00,EUR,,,,I1,,
+Market sell,2026-05-04 15:45:00,US0000000001,ACME,Acme Demo Inc,15,,,,,,3297.00,EUR,,,,E4,3.00,EUR

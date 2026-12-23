@@ -1,0 +1,136 @@
+{
+  "country": "ee",
+  "name": "Estonia",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://emta.ee/en/private-client/taxes-and-payment/taxable-income/securities-and-investment-account",
+      "title": "Securities and investment account",
+      "publisher": "Estonian Tax and Customs Board",
+      "article": "Income Tax Act §§15, 37, 38(6), 39; acquisition cost, FIFO/weighted average, losses and investment account",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "ordinary_income",
+    "time_test": {
+      "exists": false,
+      "days": null,
+      "applies_to": null
+    }
+  },
+  "loss_offset": {
+    "same_category_only": true,
+    "against_other_capital_income": null,
+    "against_ordinary_income": false,
+    "carry_forward_years": null,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": 0,
+    "currency": "EUR",
+    "applies_to": "No general annual personal capital gains allowance verified for ordinary taxable account."
+  },
+  "rates": {
+    "capital_gains_pct": null,
+    "income_tax_pct": [
+      {
+        "up_to": null,
+        "rate_pct": 22
+      }
+    ],
+    "surtax_pct": null,
+    "social_pct": 0,
+    "health_pct": 0,
+    "local_tax": null,
+    "notes": "Ordinary income tax on property-transfer gains; optional investment-account deferral system. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "Estonian providers may report/withhold in limited cases; foreign brokers generally require investor self-declaration. Investment-account statements must satisfy reporting requirements.",
+    "broker_reporting": "Estonian providers may report/withhold in limited cases; foreign brokers generally require investor self-declaration. Investment-account statements must satisfy reporting requirements."
+  },
+  "wash_sale": {
+    "rule_exists": null,
+    "window_days": null,
+    "replacement_assets": "No statutory retail wash-sale window verified; artificial arrangements may be subject to general anti-avoidance.",
+    "consequence": null
+  },
+  "harvesting": {
+    "deadline": "Annual personal income tax return, generally by 30 April; securities income is reported in the capital gains/investment account schedules.",
+    "trade_vs_settlement": null,
+    "cost_basis_methods": [
+      "fifo",
+      "weighted_average"
+    ],
+    "reporting_forms": [
+      "Form A / securities schedules; investment-account statement"
+    ],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": null,
+    "transaction_tax": null,
+    "exit_tax": "Exit taxation for ordinary private securities holdings not verified; investment-account residency change treatment requires separate analysis."
+  },
+  "worked_examples": [
+    "No loss sale: €1,980 gain × 22% = €435.60 before any eligible cost deductions. This assumes ordinary taxable-account treatment and excludes special investment-account deferral.",
+    "Loss sale: if both disposals are declared eligible securities disposals, net €980 × 22% = €215.60. FIFO or weighted-average basis applies by same-class security; the annual result depends on deductible costs.",
+    "Loss larger than gains: gain €1,980 and loss €2,980 yields €1,000 net securities loss only if the loss is declared and the statutory offset conditions are met; carry-forward duration still needs confirmation.",
+    "365 vs 366 days: no general holding-period exemption identified for ordinary listed shares. A separate investment-account regime defers taxation based on contributions/withdrawals, not the lot age."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "Standard taxable-account disposal and the investment-account regime are separate tax computations.",
+      "FIFO or weighted average is accepted for same-class securities under EMTA guidance.",
+      "No time test identified.",
+      "loss carry expiry details",
+      "2026 precise rate confirmation",
+      "ETF-specific rules",
+      "trade/settlement date"
+    ]
+  },
+  "confidence": {
+    "overall": "medium",
+    "unverified": [
+      "loss carry expiry details",
+      "2026 precise rate confirmation",
+      "ETF-specific rules",
+      "trade/settlement date"
+    ]
+  },
+  "open_questions": [
+    "Confirm current 2026 income tax rate and statutory effective date with consolidated Income Tax Act.",
+    "Confirm loss carry-forward duration and whether all securities categories can be netted.",
+    "Confirm sale date for listed shares and ETFs (transaction vs settlement).",
+    "Determine ETF/fund unit treatment, including distributing and accumulating funds.",
+    "Confirm exit tax and investment-account closeout if tax residence changes.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

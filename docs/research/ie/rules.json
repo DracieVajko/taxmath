@@ -1,0 +1,149 @@
+{
+  "country": "ie",
+  "name": "Ireland",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://www.revenue.ie/en/gains-gifts-and-inheritance/transfering-an-asset/how-to-calculate-CGT.aspx",
+      "title": "How to calculate CGT",
+      "publisher": "Irish Revenue Commissioners",
+      "article": "2026 rate 31% from 7 October 2026; annual exemption €1,270",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://www.revenue.ie/en/tax-professionals/ebrief/2026/no-0162026.aspx",
+      "title": "eBrief No. 016/2026",
+      "publisher": "Irish Revenue Commissioners",
+      "article": "2026 tax rate on investment undertakings / offshore funds",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://www.revenue.ie/en/tax-professionals/tdm/income-tax-capital-gains-tax-corporation-tax/part-27/27-02-01.pdf",
+      "title": "Offshore Funds Tax and Exit Tax manual",
+      "publisher": "Irish Revenue Commissioners",
+      "article": "TCA 1997 Part 27, including deemed disposal rules",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "separate",
+    "time_test": {
+      "exists": false,
+      "days": null,
+      "applies_to": null
+    }
+  },
+  "loss_offset": {
+    "same_category_only": true,
+    "against_other_capital_income": false,
+    "against_ordinary_income": false,
+    "carry_forward_years": null,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": 1270,
+    "currency": "EUR",
+    "applies_to": "Annual personal CGT exemption; shared across chargeable gains and not a per-trade amount."
+  },
+  "rates": {
+    "capital_gains_pct": [
+      {
+        "up_to": null,
+        "rate_pct": 31
+      }
+    ],
+    "income_tax_pct": null,
+    "surtax_pct": null,
+    "social_pct": 0,
+    "health_pct": 0,
+    "local_tax": null,
+    "notes": "Separate CGT for shares; special exit-tax regime for investment undertakings/offshore funds. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates. 2026 CGT rate is date-dependent: 33% applied before 7 October 2026; 31% applies from 7 October 2026. A calendar-year calculation must branch by disposal date."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "CGT withholding by broker generally not routine for ordinary share disposals; self-assessment / CGT return obligations apply. Investment undertakings may operate exit-tax withholding.",
+    "broker_reporting": "CGT withholding by broker generally not routine for ordinary share disposals; self-assessment / CGT return obligations apply. Investment undertakings may operate exit-tax withholding."
+  },
+  "wash_sale": {
+    "rule_exists": null,
+    "window_days": null,
+    "replacement_assets": "No specific statutory retail wash-sale window verified; loss restriction and anti-avoidance rules may apply.",
+    "consequence": null
+  },
+  "harvesting": {
+    "deadline": "CGT payment deadlines split: disposals Jan–Nov due 15 December of same year; December disposals due 31 January following year; annual return generally by 31 October (date can be extended). Verify tax-year instructions.",
+    "trade_vs_settlement": null,
+    "cost_basis_methods": [
+      "fifo"
+    ],
+    "reporting_forms": [
+      "CGT return / Form 11 or Form 12 as applicable"
+    ],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": "Irish stamp duty generally applies to transfers of Irish shares (commonly 1%); ETF units and foreign shares differ.",
+    "transaction_tax": "Stamp duty is transaction-level and does not apply universally to all ETFs/shares.",
+    "exit_tax": "Exit tax for investment undertakings/offshore funds includes 8-year deemed disposal; general CGT departure rules need separate checking."
+  },
+  "worked_examples": [
+    "No loss sale: rate depends on disposal date in 2026. Before 7 October: €1,980 × 33% = €653.40; on/after 7 October: €1,980 × 31% = €613.80. Both are below €1,270 annual exemption, so actual ordinary-share CGT is €0 if the full exemption remains unused.",
+    "Loss sale: net gain €980 is below the €1,270 annual exemption; ordinary-share CGT = €0 if the exemption is unused. Loss ordering and any carry rules still apply.",
+    "Loss larger than gains: gain €1,980, loss €2,980 gives €1,000 net loss; carry-forward and interaction with special investment-fund exit-tax buckets require separate classification.",
+    "365 vs 366 days: no general holding-period exemption for ordinary shares. An ETF may be subject to a separate 8-year deemed disposal regime, independent of the actual disposal holding period."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "31% is effective from 7 October 2026; 33% applied before that date in 2026. A calendar-year module must split disposals by date.",
+      "€1,270 exemption is a general CGT annual exemption; investment-fund exit-tax treatment may not share it.",
+      "Do not apply a one-rate model to ETFs without determining whether the instrument is an investment undertaking/offshore fund.",
+      "fund type / 8-year deemed disposal scope",
+      "share cost basis matching",
+      "foreign currency and trade date",
+      "loss matching between CGT and exit-tax regimes"
+    ]
+  },
+  "confidence": {
+    "overall": "medium",
+    "unverified": [
+      "fund type / 8-year deemed disposal scope",
+      "share cost basis matching",
+      "foreign currency and trade date",
+      "loss matching between CGT and exit-tax regimes"
+    ]
+  },
+  "open_questions": [
+    "Confirm 38% effective 2026 rate and relevant fund categories under eBrief and Finance Act.",
+    "Confirm losses can/cannot offset gains from special offshore funds versus ordinary shares.",
+    "Confirm specific lot-matching order for shares under current Irish Revenue guidance.",
+    "Confirm foreign currency conversion rules and sale date.",
+    "Confirm stamp-duty coverage for foreign exchange and ETF units.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

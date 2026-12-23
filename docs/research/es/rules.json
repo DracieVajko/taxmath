@@ -1,0 +1,135 @@
+{
+  "country": "es",
+  "name": "Spain",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://sede.agenciatributaria.gob.es/Sede/ayuda/manuales-videos-folletos/manuales-practicos/irpf-2025/c12-integracion-compensacion-rentas/reglas-integracion-compensacion-rentas/integracion-compensacion-rentas-base-imponible-ahorro.html",
+      "title": "Integration and offsetting of savings-base income",
+      "publisher": "Spanish Tax Agency (AEAT)",
+      "article": "IRPF loss offset rules; up to 25% cross-set-off and four-year carry-forward",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://sede.agenciatributaria.gob.es/",
+      "title": "Income Tax Manual",
+      "publisher": "Spanish Tax Agency (AEAT)",
+      "article": "2025/2026 savings tax rates and IRPF guidance; 2026 manual not fully extracted",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "separate",
+    "time_test": {
+      "exists": false,
+      "days": null,
+      "applies_to": null
+    }
+  },
+  "loss_offset": {
+    "same_category_only": true,
+    "against_other_capital_income": true,
+    "against_ordinary_income": false,
+    "carry_forward_years": 4,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": 0,
+    "currency": "EUR",
+    "applies_to": "No general personal annual allowance for share gains verified."
+  },
+  "rates": {
+    "capital_gains_pct": null,
+    "income_tax_pct": null,
+    "surtax_pct": null,
+    "social_pct": 0,
+    "health_pct": 0,
+    "local_tax": "Regional tax may affect general income but savings-base rates are national; wealth and solidarity taxes are separate and outside sale-GT calculation.",
+    "notes": "Savings tax base (base imponible del ahorro), separate from general income base. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates. Headline rate/tiers are described as source-reported or likely in research.md but are not sufficiently verified against the current 2026 consolidated primary statute; not an engine constant."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "Spanish intermediaries may withhold on certain capital income but generally not on all share disposal gains; foreign broker gains are self-reported in Modelo 100.",
+    "broker_reporting": "Spanish intermediaries may withhold on certain capital income but generally not on all share disposal gains; foreign broker gains are self-reported in Modelo 100."
+  },
+  "wash_sale": {
+    "rule_exists": true,
+    "window_days": null,
+    "replacement_assets": "Homogeneous securities acquired in the two calendar months before or after a loss disposal (longer window may apply to unlisted securities); exact statutory time period is calendar months, not 60 fixed days.",
+    "consequence": "Loss is not immediately deductible where the taxpayer reacquires homogeneous securities within the statutory window; deferred until subsequent disposal of replacement lot."
+  },
+  "harvesting": {
+    "deadline": "Annual IRPF return, normally April–June of following year; models/information duties may apply to foreign accounts/assets.",
+    "trade_vs_settlement": null,
+    "cost_basis_methods": [
+      "fifo"
+    ],
+    "reporting_forms": [],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": null,
+    "transaction_tax": "Spanish financial transaction tax applies to acquisitions of shares in certain large Spanish companies; not a general tax on all share disposals or ETFs.",
+    "exit_tax": "Exit tax may apply to qualifying shareholdings on change of residence (IRPF Art.95 bis), subject to value/ownership thresholds and EU/EEA deferral."
+  },
+  "worked_examples": [
+    "No loss sale: assuming the first savings-base bracket remains 19% in 2026 and total savings income remains within €6,000, €1,980 × 19% = €376.20. The 2026 brackets need statutory confirmation.",
+    "Loss sale: if the €1,000 loss is deductible against savings-base capital gains, net €980 × 19% = €186.20 under the same first-bracket assumption.",
+    "Loss larger than gains: a €1,000 negative balance can generally offset certain positive savings income up to 25%; remaining loss carries forward four years. Reacquisition of homogeneous securities inside two calendar months can defer loss recognition.",
+    "365 vs 366 days: no general tax-free holding period; the two-month homogeneous-security reacquisition rule is separate. The short-term period is not a tax exemption."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "The five rate tiers shown are commonly published savings-base rates; the 2026 table has not been independently confirmed here and must be treated as unverified.",
+      "The two-month anti-repurchase rule is a loss-deferral rule, not a conventional U.S.-style 30-day wash-sale rule.",
+      "A separate foreign asset reporting regime (Modelo 720) may matter depending on foreign asset balances; it is not triggered by a sale alone.",
+      "2026 rates and thresholds",
+      "homogeneous asset anti-repurchase scope",
+      "current ETF loss category",
+      "FX and sale date"
+    ]
+  },
+  "confidence": {
+    "overall": "low",
+    "unverified": [
+      "2026 rates and thresholds",
+      "homogeneous asset anti-repurchase scope",
+      "current ETF loss category",
+      "FX and sale date"
+    ]
+  },
+  "open_questions": [
+    "Verify 2026 savings brackets and exact threshold figures against 2026 IRPF legislation.",
+    "Confirm two-month homogeneous-security reacquisition window in current Art.33 LIRPF and ETF equivalence.",
+    "Confirm carry-forward and set-off order for all loss buckets.",
+    "Confirm foreign-exchange conversion rule, trade date and FIFO across brokers.",
+    "Confirm exit-tax thresholds and EU/EEA deferral for retail holdings.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

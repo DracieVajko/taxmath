@@ -1,0 +1,141 @@
+{
+  "country": "gr",
+  "name": "Greece",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://www.aade.gr/en/greeks-abroad-non-residents/income-taxation/income-categories-and-income-taxation-greece",
+      "title": "Income categories and taxation",
+      "publisher": "Independent Authority for Public Revenue (AADE)",
+      "article": "Income Tax Code Arts.42–43, capital gains",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://www.aade.gr/en/greeks-abroad-non-residents/income-taxation/tax-residence-natural-persons-itc",
+      "title": "Tax residence of natural persons",
+      "publisher": "Independent Authority for Public Revenue (AADE)",
+      "article": "Greek tax-residency criteria",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://nomothesia-pre.aade.gr/eli/pri/law/2013/07/23/4172/consolidated/20251212",
+      "title": "Income Tax Code Law 4172/2013 consolidated",
+      "publisher": "AADE legislation portal",
+      "article": "Arts.42–43, capital gains",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "separate",
+    "time_test": {
+      "exists": false,
+      "days": null,
+      "applies_to": null
+    }
+  },
+  "loss_offset": {
+    "same_category_only": null,
+    "against_other_capital_income": null,
+    "against_ordinary_income": false,
+    "carry_forward_years": null,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": 0,
+    "currency": "EUR",
+    "applies_to": "No general annual share-gain allowance verified."
+  },
+  "rates": {
+    "capital_gains_pct": null,
+    "income_tax_pct": null,
+    "surtax_pct": null,
+    "social_pct": 0,
+    "health_pct": 0,
+    "local_tax": null,
+    "notes": "Separate capital gains category under Greek Income Tax Code (Law 4172/2013). Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates. Headline rate/tiers are described as source-reported or likely in research.md but are not sufficiently verified against the current 2026 consolidated primary statute; not an engine constant."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "Listed-share gains generally reported by taxpayer; Greek intermediaries may withhold tax in certain cases. Foreign broker obligations require self-declaration.",
+    "broker_reporting": "Listed-share gains generally reported by taxpayer; Greek intermediaries may withhold tax in certain cases. Foreign broker obligations require self-declaration."
+  },
+  "wash_sale": {
+    "rule_exists": null,
+    "window_days": null,
+    "replacement_assets": "No specific wash-sale window verified.",
+    "consequence": null
+  },
+  "harvesting": {
+    "deadline": "Annual income tax return; exact codes and deadlines for 2026 need AADE instructions.",
+    "trade_vs_settlement": null,
+    "cost_basis_methods": null,
+    "reporting_forms": [],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": "Greek transaction/stock exchange levies may apply to sales of listed shares; exact rates and exemption scope must be confirmed for relevant venue and instrument.",
+    "transaction_tax": "Transaction levies may apply independently of CGT.",
+    "exit_tax": "No personal share-portfolio exit tax verified."
+  },
+  "worked_examples": [
+    "No loss sale: if the taxpayer’s listed-company holding is below the statutory participation threshold and the exemption applies, tax may be zero; if the 15% charge applies, tax on 1,980 EUR-equivalent is 297 EUR before other statutory adjustments.",
+    "Loss sale: if both gain and loss fall in the same taxable Greek capital-gains category, a 980 EUR-equivalent net gain at 15% would be 147 EUR. The participation threshold and loss netting must be confirmed first.",
+    "Loss larger than gains: no loss carry-forward/offset amount is asserted because the current rules were not fully verified. A net loss must not offset salary or ordinary income by default.",
+    "365 vs 366 days: no general holding-period exemption identified; participation percentage, acquisition date and whether the instrument is a listed share are key."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "The 15% headline rate should not be applied without checking the participation threshold and statutory exception.",
+      "This module cannot yet calculate a normal small retail portfolio as a definitive 15% tax result.",
+      "participation threshold exact value",
+      "ETF classification",
+      "loss netting/carry",
+      "transaction taxes",
+      "2026 filing and withholding"
+    ]
+  },
+  "confidence": {
+    "overall": "low",
+    "unverified": [
+      "participation threshold exact value",
+      "ETF classification",
+      "loss netting/carry",
+      "transaction taxes",
+      "2026 filing and withholding"
+    ]
+  },
+  "open_questions": [
+    "Confirm exact listed-company participation threshold (commonly 0.5%) and relevant acquisition date condition in 2026 text.",
+    "Confirm ETF units and UCITS/fund units are subject to identical or separate rules.",
+    "Confirm losses net against eligible gains and carry-forward period.",
+    "Confirm transaction levy rates and settlement rules for foreign exchanges.",
+    "Confirm any non-resident/source tax or exit taxation.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

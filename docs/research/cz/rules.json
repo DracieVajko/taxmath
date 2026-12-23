@@ -1,0 +1,146 @@
+{
+  "country": "cz",
+  "name": "Czechia",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://financnisprava.gov.cz/cs/dane/dane/dan-z-prijmu/fyzicke-osoby/ostatni",
+      "title": "Other income – individuals",
+      "publisher": "Czech Financial Administration",
+      "article": "Securities sale exemption: CZK 100,000 proceeds and 3-year holding test",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://financnisprava.gov.cz/cs/financni-sprava/media-a-verejnost/tiskove-zpravy-gfr/tiskove-zpravy-2026/danove-novinky-pro-rok-2026",
+      "title": "Tax changes for 2026",
+      "publisher": "Czech Financial Administration",
+      "article": "2026 changes including removal of CZK 40m ceiling for qualifying time-test exemption",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "ordinary_income",
+    "time_test": {
+      "exists": true,
+      "days": null,
+      "applies_to": "Three-year securities time test; use statutory calendar dates, not a fixed 1,095-day counter."
+    }
+  },
+  "loss_offset": {
+    "same_category_only": false,
+    "against_other_capital_income": false,
+    "against_ordinary_income": false,
+    "carry_forward_years": 0,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": 100000,
+    "currency": "CZK",
+    "applies_to": "Gross annual sale-proceeds exemption threshold (not a net-gain allowance); applies to qualifying securities disposals."
+  },
+  "rates": {
+    "capital_gains_pct": null,
+    "income_tax_pct": [
+      {
+        "up_to": null,
+        "rate_pct": 15
+      },
+      {
+        "up_to": null,
+        "rate_pct": 23
+      }
+    ],
+    "surtax_pct": null,
+    "social_pct": 0,
+    "health_pct": 0,
+    "local_tax": null,
+    "notes": "Other income under Income Tax Act §10, with statutory exemption tests. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "Czech broker may report/withhold in specific cases; ordinary resident individuals generally include taxable sale income in annual return. Foreign broker sales are self-reported.",
+    "broker_reporting": "Czech broker may report/withhold in specific cases; ordinary resident individuals generally include taxable sale income in annual return. Foreign broker sales are self-reported."
+  },
+  "wash_sale": {
+    "rule_exists": null,
+    "window_days": null,
+    "replacement_assets": "No specific wash-sale window verified; general substance/abuse doctrine may apply.",
+    "consequence": null
+  },
+  "harvesting": {
+    "deadline": "Annual personal income tax return; ordinary deadline and electronic/foreign-income extensions should be parameterised by filing year.",
+    "trade_vs_settlement": null,
+    "cost_basis_methods": [
+      "documented_acquisition_cost"
+    ],
+    "reporting_forms": [],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": null,
+    "transaction_tax": "No general Czech stock exchange transfer tax identified.",
+    "exit_tax": "Exit taxation may apply to certain transfers of assets to a foreign permanent establishment / business; ordinary private retail portfolio exit-tax application not verified."
+  },
+  "worked_examples": [
+    "No loss sale: first check whether aggregate gross annual sale proceeds from securities are at or below CZK 100,000; if so, the exemption may apply regardless of the 200-day holding. Otherwise, a 200-day lot fails the three-year time test and gain is included in §10 other income under the 15%/23% progressive scale.",
+    "Loss sale: the 1,000 loss cannot automatically be netted against the 1,980 gain as a separate negative §10 item; expenses are limited by the source-specific rules. Current netting treatment requires statutory confirmation.",
+    "Loss larger than gains: no general capital-loss carry-forward for private §10 security disposals is encoded; excess costs cannot be assumed to offset salary or future-year gains.",
+    "365 vs 366 days: both are far below the three-year test. The relevant comparison is three calendar years and/or the CZK 100,000 gross-proceeds exemption."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "CZK 100,000 is a gross proceeds threshold, not an annual profit allowance.",
+      "The three-year test is a statutory time test; exactly 365/366 days is irrelevant.",
+      "15%/23% are personal income-tax bands; annual threshold figures for 2026 are intentionally not encoded without verification.",
+      "exact 2026 bracket thresholds",
+      "ETF classification",
+      "cost basis and losses between disposals",
+      "trade/settlement timing",
+      "2026 legal text exact effective status"
+    ]
+  },
+  "confidence": {
+    "overall": "medium",
+    "unverified": [
+      "exact 2026 bracket thresholds",
+      "ETF classification",
+      "cost basis and losses between disposals",
+      "trade/settlement timing",
+      "2026 legal text exact effective status"
+    ]
+  },
+  "open_questions": [
+    "Verify 2026 consolidated wording in Act No. 586/1992 Coll. §§4, 10 and effective date of CZK 40m cap removal.",
+    "Confirm whether ETF units are securities for both exemption tests.",
+    "Confirm computation where expenses exceed proceeds and whether same-source losses from multiple disposals net within §10.",
+    "Confirm current CZK 100,000 proceeds threshold and aggregation rules.",
+    "Confirm trade-date vs settlement-date disposal for exchange transactions.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

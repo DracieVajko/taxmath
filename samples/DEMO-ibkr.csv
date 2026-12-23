@@ -1,0 +1,12 @@
+Statement,Header,Field Name,Field Value
+Statement,Data,Title,Activity Statement
+Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Basis,Realized P/L,MTM P/L,Code
+Trades,Data,Order,Stocks,USD,DEMX,"2026-01-12, 10:00:00",10,50,50,-500,-1.25,501.25,0,0,O
+Trades,Data,Order,Stocks,USD,DEMX,"2026-06-12, 10:00:00",-10,75,75,750,-1.25,-501.25,247.5,0,C
+Dividends,Header,Currency,Date,Description,Amount
+Dividends,Data,USD,2026-04-15,DEMX(US0000000005) Cash Dividend USD 1.00 per Share,10
+Dividends,Data,Total,,,10
+Withholding Tax,Header,Currency,Date,Description,Amount,Code
+Withholding Tax,Data,USD,2026-04-15,DEMX(US0000000005) Cash Dividend USD 1.00 per Share - US Tax,-1.5,
+Financial Instrument Information,Header,Asset Category,Symbol,Description,Conid,Security ID,Listing Exch,Multiplier,Type,Code
+Financial Instrument Information,Data,Stocks,DEMX,DEMO X CORP,1,US0000000005,NASDAQ,1,COMMON,

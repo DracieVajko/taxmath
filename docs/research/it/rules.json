@@ -1,0 +1,143 @@
+{
+  "country": "it",
+  "name": "Italy",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://infoprecompilata.agenziaentrate.gov.it/portale/quadro-rt",
+      "title": "Quadro RT – Capital gains",
+      "publisher": "Italian Revenue Agency (Agenzia delle Entrate)",
+      "article": "2026 return framework for financial capital gains and 26% substitute tax",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://infoprecompilata.agenziaentrate.gov.it/portale/quadro-rw",
+      "title": "Quadro RW – Foreign investments",
+      "publisher": "Italian Revenue Agency (Agenzia delle Entrate)",
+      "article": "Foreign financial assets monitoring and IVAFE",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "separate",
+    "time_test": {
+      "exists": false,
+      "days": null,
+      "applies_to": null
+    }
+  },
+  "loss_offset": {
+    "same_category_only": true,
+    "against_other_capital_income": false,
+    "against_ordinary_income": false,
+    "carry_forward_years": 4,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": 0,
+    "currency": "EUR",
+    "applies_to": "No general annual allowance for ordinary listed-share capital gains verified."
+  },
+  "rates": {
+    "capital_gains_pct": [
+      {
+        "up_to": null,
+        "rate_pct": 26
+      }
+    ],
+    "income_tax_pct": null,
+    "surtax_pct": null,
+    "social_pct": 0,
+    "health_pct": 0,
+    "local_tax": null,
+    "notes": "Separate substitute-tax capital gains category (redditi diversi / financial income). Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "Italian intermediaries may apply substitute tax under administered/managed regimes; foreign brokers generally require taxpayer reporting in Quadro RT and foreign asset monitoring in Quadro RW where applicable.",
+    "broker_reporting": "Italian intermediaries may apply substitute tax under administered/managed regimes; foreign brokers generally require taxpayer reporting in Quadro RT and foreign asset monitoring in Quadro RW where applicable."
+  },
+  "wash_sale": {
+    "rule_exists": null,
+    "window_days": null,
+    "replacement_assets": "No specific statutory retail wash-sale window verified; general anti-abuse rules remain.",
+    "consequence": null
+  },
+  "harvesting": {
+    "deadline": "Annual Redditi PF return; Quadro RT for capital gains and Quadro RW / IVAFE for foreign financial assets where applicable.",
+    "trade_vs_settlement": null,
+    "cost_basis_methods": [
+      "lifo_or_statutory_average_not_fully_verified"
+    ],
+    "reporting_forms": [
+      "Redditi PF",
+      "Quadro RT",
+      "Quadro RW"
+    ],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": "Italian financial transaction tax (Tobin tax) can apply to purchases of shares in Italian companies above statutory thresholds; not all listed foreign equities/ETFs.",
+    "transaction_tax": "Tobin tax is acquisition-side and issuer/venue-specific.",
+    "exit_tax": "Exit taxation may apply to latent gains on transfer of residence under TUIR Art.166 in relevant cases; ordinary private portfolio coverage needs review."
+  },
+  "worked_examples": [
+    "No loss sale: assuming the 26% substitute-tax regime applies, €1,980 × 26% = €514.80.",
+    "Loss sale: if the €1,000 loss is eligible in the same redditi-diversi bucket, net €980 × 26% = €254.80.",
+    "Loss larger than gains: €1,980 − €2,980 = €−1,000; unused eligible losses can generally be carried forward for four following tax years if reported and statutory conditions are met.",
+    "365 vs 366 days: no general holding-period exemption for ordinary listed-share disposals; the 26% rate generally does not depend on age of lot."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "26% is the ordinary substitute-tax headline rate; government bonds and some fund income may be subject to different rates and are outside the requested scope.",
+      "Quadro RW and IVAFE are reporting/wealth-tax items, not CGT itself.",
+      "cost-basis method",
+      "loss offsets between instrument classes",
+      "ETF legal-form exceptions",
+      "transaction date"
+    ]
+  },
+  "confidence": {
+    "overall": "medium",
+    "unverified": [
+      "cost-basis method",
+      "loss offsets between instrument classes",
+      "ETF legal-form exceptions",
+      "transaction date"
+    ]
+  },
+  "open_questions": [
+    "Confirm four-year loss carry-forward and eligible category from current TUIR / 2026 Quadro RT instructions.",
+    "Confirm lot-cost methodology (LIFO/average/cost by instrument) for ordinary foreign broker accounts.",
+    "Confirm ETF legal form, distributing/accumulating and UCITS reporting treatment.",
+    "Confirm trade/settlement realisation date and currency conversion rate rule.",
+    "Confirm IVAFE/exit tax thresholds and whether any apply to standard portfolio holdings.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

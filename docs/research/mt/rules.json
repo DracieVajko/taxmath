@@ -1,0 +1,144 @@
+{
+  "country": "mt",
+  "name": "Malta",
+  "tax_year": 2026,
+  "sources": [
+    {
+      "url": "https://mtca.gov.mt/personal-tax/tax-rates/tax-ratesindividuals/2026",
+      "title": "2026 tax rates – individuals",
+      "publisher": "Malta Tax and Customs Administration",
+      "article": "2026 individual rate tables; not a substitute for capital-gains-specific rules",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://mtca.gov.mt/personal-tax/individual/taxationforindividuals",
+      "title": "Taxation for individuals",
+      "publisher": "Malta Tax and Customs Administration",
+      "article": "Residence, domicile and remittance basis overview",
+      "accessed": "2026-12-23"
+    },
+    {
+      "url": "https://mtca.gov.mt/personal-tax/legal-and-technical/test/submission-of-schedules-under-the-capital-gains-rules",
+      "title": "Submission of schedules under Capital Gains Rules",
+      "publisher": "Malta Tax and Customs Administration",
+      "article": "Capital Gains Rules schedules and company-share transfers",
+      "accessed": "2026-12-23"
+    }
+  ],
+  "residency": {
+    "rule": null,
+    "notes": "Tax-resident individual is the supplied profile assumption. The exact domestic statutory residence test and any treaty tie-breaker have not been independently documented in this country package; do not determine residence from this file."
+  },
+  "scope": {
+    "assets": [
+      "listed_stock",
+      "etf"
+    ],
+    "taxed_as": "separate",
+    "time_test": {
+      "exists": false,
+      "days": null,
+      "applies_to": null
+    }
+  },
+  "loss_offset": {
+    "same_category_only": null,
+    "against_other_capital_income": null,
+    "against_ordinary_income": false,
+    "carry_forward_years": null,
+    "carry_back_years": 0,
+    "notes": "See research.md. null means not verified or not applicable as a numeric finite period; do not interpret as zero."
+  },
+  "allowance": {
+    "amount": null,
+    "currency": "EUR",
+    "applies_to": "No universal capital-gains exemption established for every resident/domicile combination."
+  },
+  "rates": {
+    "capital_gains_pct": null,
+    "income_tax_pct": null,
+    "surtax_pct": null,
+    "social_pct": null,
+    "health_pct": null,
+    "local_tax": null,
+    "notes": "Capital gains under Income Tax Act Art.5, with residence/domicile/remittance-basis overlay. Values marked null are not yet verified as an engine-safe rate. Rates may depend on household income, account type, residence, instrument or dates."
+  },
+  "withholding": {
+    "dividends": null,
+    "interest": null,
+    "capital_gains": "Malta domestic capital-gain withholding/reporting schedules may apply to transfers of shares; foreign brokers typically do not withhold Maltese tax.",
+    "broker_reporting": "Malta domestic capital-gain withholding/reporting schedules may apply to transfers of shares; foreign brokers typically do not withhold Maltese tax."
+  },
+  "wash_sale": {
+    "rule_exists": null,
+    "window_days": null,
+    "replacement_assets": "No specific retail wash-sale window verified.",
+    "consequence": null
+  },
+  "harvesting": {
+    "deadline": "Annual income tax return and capital-gains schedules; exact form and deadline depend on taxpayer status.",
+    "trade_vs_settlement": null,
+    "cost_basis_methods": null,
+    "reporting_forms": [],
+    "advance_payments": null,
+    "notes": "See research.md. Harvesting deadline may be calendar-year, jurisdiction tax-year or trade-date dependent. Do not infer settlement timing where null."
+  },
+  "other_taxes": {
+    "stamp_duty": "Malta duty on documents and transfers may apply to transfers of marketable securities; listed-market exceptions and treaty/issuer scope must be checked.",
+    "transaction_tax": null,
+    "exit_tax": "Exit/deemed disposal treatment depends on residence, domicile and asset location; not verified for all portfolio cases."
+  },
+  "worked_examples": [
+    "No loss sale: tax cannot be calculated without confirming the individual’s Malta residence, domicile, source of gain and remittance to Malta. A foreign-source gain of a resident non-domiciled person may be treated differently from Malta-source gains.",
+    "Loss sale: netting between listed securities gains and losses depends on the applicable Art.5 capital-gains category and domicile/remittance status; no amount is asserted.",
+    "Loss larger than gains: carry-forward, source matching and remittance treatment require current Malta Income Tax Act review; do not create an automatic capital-loss carry.",
+    "365 vs 366 days: no general holding-period exemption identified from the reviewed MTCA pages; the residence/domicile/remittance classification is more important."
+  ],
+  "implementation_notes": {
+    "needs_broker_lot_data": [
+      "acquisition date per lot",
+      "quantity and cost basis",
+      "transaction/commission costs",
+      "currency and transaction date",
+      "instrument identifier and legal form",
+      "broker custody/account identifier"
+    ],
+    "needs_tax_year_table": [
+      "2026 rate thresholds and surtaxes",
+      "tax calendar and filing deadlines",
+      "annual exemption/thresholds",
+      "ETF classification by ISIN/legal form",
+      "FX reference rates"
+    ],
+    "limitations": [
+      "2026 individual income-rate tables do not by themselves establish the capital-gains rate.",
+      "No single Malta rate should be hard-coded without domicile and remittance-status inputs.",
+      "capital gains rates and exemptions",
+      "residence/domicile test details",
+      "loss carry",
+      "social contributions",
+      "ETF status",
+      "reporting/FX"
+    ]
+  },
+  "confidence": {
+    "overall": "low",
+    "unverified": [
+      "capital gains rates and exemptions",
+      "residence/domicile test details",
+      "loss carry",
+      "social contributions",
+      "ETF status",
+      "reporting/FX"
+    ]
+  },
+  "open_questions": [
+    "Determine resident-domiciled vs resident-non-domiciled treatment for foreign listed shares/ETFs.",
+    "Verify Art.5 capital gains computation, exemptions and listed-market share exceptions.",
+    "Confirm loss offset and carry-forward for capital gains.",
+    "Confirm whether foreign-source gains remitted to Malta are taxable and how remittance is traced.",
+    "Confirm duty on transfers of listed shares and ETF units.",
+    "Confirm current rate and treatment for each possible investor filing status.",
+    "Verify the domestic statutory tax-residence test and applicable treaty tie-breaker rules; residency.rule remains null in this evidence bundle."
+  ]
+}

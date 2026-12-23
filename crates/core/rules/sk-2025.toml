@@ -1,0 +1,30 @@
+# Pravidlá pre rezidenta SR, zdaňovacie obdobie 2025.
+# Každé číslo má v komentári zdroj. "NEOVERENÉ" = pred podaním skontroluj.
+country = "SK"
+year = 2025
+
+# Finančná správa: Sadzba dane z príjmov FO za rok 2025
+[[income_tax_bands]]
+up_to = "48441.43"
+rate = "0.19"
+[[income_tax_bands]]
+rate = "0.25"
+
+[rates]
+capital_income = "0.19"       # osobitný základ dane § 7
+dividend = "0.07"             # § 51e, zisky vykázané za roky 2017-2023 a od 2025
+dividend_profit_2024 = "0.10" # § 51e, zisk vykázaný za rok 2024. NEOVERENÉ v tomto prieskume
+dividend_noncooperative = "0.35"
+health = "0.15"               # zdravotné poistenie z príjmov § 7 a § 8
+
+[limits]
+securities_exemption = "500"  # § 9 ods. 1 písm. i), len § 8 ods. 1 písm. d) až f)
+filing_threshold = "2876.90"  # úhrn zdaniteľných príjmov
+
+[filing]
+deadline = "2026-03-31"
+deadline_extended = "2026-06-30"
+deadline_foreign = "2026-09-30"
+form = "DPFOBv25"
+variable_symbol = "1700992025"
+lines_verified = true
