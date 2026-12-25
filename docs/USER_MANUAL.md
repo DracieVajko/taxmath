@@ -63,6 +63,12 @@ overrides have priority and apply to future imports.
 - **Assistant connection**: OpenAI-compatible endpoint, model and API key.
 - **Logging and diagnostics**: log level, open log folder, copy diagnostics,
   recent log lines, egui hover debug.
+- **System and startup**: whether TaxMath appears in the system search
+  (Windows Start search, Spotlight, Linux app launcher) and whether it starts
+  at sign-in (off by default). The toggles reflect the actual files on disk
+  and show their paths — standard shortcuts you can also delete manually
+  (e.g. the Windows Startup folder); the app notices on the next start and
+  adjusts. Details and headless flags: [INSTALLATION.md](INSTALLATION.md).
 - **Country and rules (research)**: research summary for the selected
   country; calculation is implemented only for Slovakia. Other countries are
   shown for information and flagged experimental.

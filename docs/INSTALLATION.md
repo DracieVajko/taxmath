@@ -85,6 +85,48 @@ Download the ECB history CSV (`eurofxref-hist.csv`) either:
 The app only contacts the ECB when you click that button. The downloaded file
 is stored next to your project or wherever you choose.
 
+## Find TaxMath in system search (and start at sign-in)
+
+A release build registers itself in the system search on first start, so you
+can type **TaxMath** into the Windows Start search, Spotlight (macOS) or your
+Linux app launcher and open the app directly. Both entries can be changed in
+the app under **Settings → System and startup**; the panel shows the real
+on-disk state and the exact file paths. Sign-in start is **off** by default.
+
+| System | Search entry | Sign-in entry |
+| --- | --- | --- |
+| Windows | `%APPDATA%\Microsoft\Windows\Start Menu\Programs\TaxMath.lnk` | `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\TaxMath.lnk` |
+| Linux | `~/.local/share/applications/taxmath.desktop` (+ icon in `~/.local/share/icons/hicolor/`) | `~/.config/autostart/taxmath.desktop` |
+| macOS | `~/Applications/TaxMath.app` generated when running a bare binary; a real `.app` bundle is indexed by Spotlight itself | `~/Library/LaunchAgents/com.taxmath.app.plist` |
+
+Notes:
+
+- The entries are plain files (no registry entries). You may delete them by
+  hand — for example the Windows Startup folder, or Task Manager's Startup
+  tab. On the next app start the toggles follow the real state: a deleted
+  sign-in entry is **not** recreated silently, while a search entry pointing
+  at an old copy (after you move the exe) is refreshed to the new path.
+- Choices are per user, stored outside any project: Windows
+  `%APPDATA%\TaxMath\integration.json`, Linux `~/.config/taxmath/integration.json`,
+  macOS `~/Library/Application Support/TaxMath/integration.json`.
+- Debug builds never auto-register; use the toggles or the flags below.
+- Set `TAXMATH_NO_SYSTEM_INTEGRATION=1` to skip the first-start registration
+  entirely (manual toggles and explicit flags still work).
+
+Headless equivalents (both binaries):
+
+```bash
+taxmath --install-integration              # register in system search
+taxmath --install-integration --start-at-login
+taxmath --integration-status               # paths + current state
+taxmath --remove-integration               # unregister + sign-in off
+```
+
+On Windows the GUI binary is a GUI-subsystem app: from PowerShell use
+`Start-Process .\taxmath.exe -ArgumentList '--install-integration' -Wait`
+so the command finishes before the script continues; `taxmath-cli` with the
+same flags registers the CLI binary instead of the GUI.
+
 ## Environment variables
 
 | Variable | Meaning |
@@ -93,6 +135,7 @@ is stored next to your project or wherever you choose.
 | `TAXMATH_PYTHON_DIR` | Folder containing `run_import.py` etc. |
 | `TAXMATH_API_KEY` | Assistant API key (alternative to the session field) |
 | `OPENAI_API_KEY` | Fallback API key for the assistant |
+| `TAXMATH_NO_SYSTEM_INTEGRATION` | Skip automatic registration in system search / sign-in start |
 
 ## Troubleshooting
 

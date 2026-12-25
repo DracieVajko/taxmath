@@ -62,6 +62,10 @@ pub struct App {
     pub debug_hover: bool,
     /// Kľúč asistenta držaný iba počas behu; nikdy sa neukladá do projektu.
     pub api_key: String,
+    /// Skutočný stav registrácie v systéme (vyhľadávanie/autostart), čítaný z disku.
+    pub integration_status: taxmath_core::integration::Status,
+    /// Voľby registrácie pre tento počítač; neukladajú sa do projektu.
+    pub integration_prefs: taxmath_core::integration::Prefs,
     theme_applied: Option<bool>,
     confirm_close: bool,
     close_allowed: bool,
@@ -87,15 +91,114 @@ impl App {
             chat_waiting: false,
             debug_hover: false,
             api_key: String::new(),
+            integration_status: taxmath_core::integration::status(),
+            integration_prefs: taxmath_core::integration::load_prefs(),
             theme_applied: None,
             confirm_close: false,
             close_allowed: false,
         };
+        // Release build: po presune exe obnoví ukazovatele naň. V debug
+        // builde sa registrácia necháva na ručné prepnutie v Nastaveniach,
+        // aby sa dev binárky nešírili do Start menu.
+        if !cfg!(debug_assertions) {
+            match taxmath_core::integration::reconcile_on_startup() {
+                Ok(notes) => {
+                    for note in notes {
+                        taxmath_core::log_info!("Systémová integrácia: {note}");
+                    }
+                }
+                Err(error) => taxmath_core::log_error!("Systémová integrácia: {error}"),
+            }
+            app.integration_status = taxmath_core::integration::status();
+            app.integration_prefs = taxmath_core::integration::load_prefs();
+        }
         if let Some(path) = path {
             app.open(&path);
             app.tab = Tab::Result;
         }
         app
+    }
+
+    /// Znova načíta skutočný stav položiek zo systému (napr. po ručnom
+    /// zmazaní zástupcu v Start menu).
+    pub fn refresh_integration(&mut self) {
+        self.integration_prefs = taxmath_core::integration::load_prefs();
+        self.integration_status = taxmath_core::integration::status();
+    }
+
+    pub fn set_search_visible(&mut self, visible: bool) {
+        let result = if visible {
+            taxmath_core::integration::ensure_search_entry()
+        } else {
+            taxmath_core::integration::remove_search_entry()
+                .map(|_| self.integration_status.search_entry.clone().unwrap_or_default())
+        };
+        match result {
+            Ok(path) => {
+                self.integration_prefs.show_in_search = visible;
+                if let Err(error) = taxmath_core::integration::save_prefs(&self.integration_prefs) {
+                    taxmath_core::log_error!("Voľba vyhľadávania sa nezapísala: {error}");
+                }
+                taxmath_core::log_info!("Vyhľadávanie v systéme: {} ({})", visible, path.display());
+                self.refresh_integration();
+                if visible {
+                    self.ok(tf(
+                        "TaxMath nájdeš vo vyhľadávaní systému: {path}",
+                        &[("path", path.display().to_string())],
+                    ));
+                } else {
+                    self.ok(t("Položka vo vyhľadávaní systému bola odstránená"));
+                }
+            }
+            Err(error) => {
+                taxmath_core::log_error!("Vyhľadávanie v systéme: {error}");
+                self.refresh_integration();
+                self.fail(tf("Vyhľadávanie v systéme sa nepodarilo zmeniť: {error}", &[("error", error)]));
+            }
+        }
+    }
+
+    pub fn set_start_at_login(&mut self, enabled: bool) {
+        match taxmath_core::integration::set_autostart(enabled) {
+            Ok(path) => {
+                self.integration_prefs.start_at_login = enabled;
+                if let Err(error) = taxmath_core::integration::save_prefs(&self.integration_prefs) {
+                    taxmath_core::log_error!("Voľba autostartu sa nezapísala: {error}");
+                }
+                taxmath_core::log_info!("Spustenie pri prihlásení: {} ({})", enabled, path.display());
+                self.refresh_integration();
+                if enabled {
+                    self.ok(tf(
+                        "TaxMath sa spustí pri prihlásení: {path}",
+                        &[("path", path.display().to_string())],
+                    ));
+                } else {
+                    self.ok(t("Spustenie pri prihlásení bolo vypnuté"));
+                }
+            }
+            Err(error) => {
+                taxmath_core::log_error!("Spustenie pri prihlásení: {error}");
+                self.refresh_integration();
+                self.fail(tf("Spustenie pri prihlásení sa nepodarilo zmeniť: {error}", &[("error", error)]));
+            }
+        }
+    }
+
+    /// Tlačidlo „Znova skontrolovať": zladí položky s uloženými voľbami
+    /// (obnoví chýbajúce/vypršané ukazovatele) a načítá čerstvý stav.
+    pub fn reconcile_integration(&mut self) {
+        match taxmath_core::integration::reconcile_on_startup() {
+            Ok(notes) => {
+                for note in notes {
+                    taxmath_core::log_info!("Systémová integrácia: {note}");
+                }
+            }
+            Err(error) => {
+                self.refresh_integration();
+                return self.fail(tf("Systémová integrácia sa nepodarila: {error}", &[("error", error)]));
+            }
+        }
+        self.refresh_integration();
     }
 
     pub fn ok(&mut self, text: impl Into<String>) {

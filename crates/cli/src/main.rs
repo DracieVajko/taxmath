@@ -38,6 +38,84 @@ struct Args {
     /// Úroveň logovania: error, warn, info, debug alebo trace.
     #[arg(long, default_value = "info")]
     log_level: String,
+    /// Zaregistrovať aplikáciu vo vyhľadávaní systému (Štart/Spotlight/launcher); potom skončí.
+    #[arg(long)]
+    install_integration: bool,
+    /// Odstrániť registráciu z vyhľadávania a vypnúť spustenie pri prihlásení; potom skončí.
+    #[arg(long)]
+    remove_integration: bool,
+    /// Vypísať stav registrácie a skončiť.
+    #[arg(long)]
+    integration_status: bool,
+    /// S --install-integration zapne aj spustenie pri prihlásení.
+    #[arg(long)]
+    start_at_login: bool,
+}
+
+fn print_integration_status() {
+    use taxmath_core::integration;
+    let prefs = integration::load_prefs();
+    let status = integration::status();
+    println!("TaxMath — systémová integrácia ({})", status.os_label);
+    println!("exe: {}", status.exe.display());
+    match &status.search_entry {
+        Some(path) => println!(
+            "vyhľadávanie: {} ({})",
+            if status.search_registered { "registrované" } else { "neregistrované" },
+            path.display()
+        ),
+        None => println!("vyhľadávanie: na tomto systéme sa nepodporuje"),
+    }
+    match &status.autostart_entry {
+        Some(path) => println!(
+            "spustenie pri prihlásení: {} ({})",
+            if status.autostart_registered { "zapnuté" } else { "vypnuté" },
+            path.display()
+        ),
+        None => println!("spustenie pri prihlásení: na tomto systéme sa nepodporuje"),
+    }
+    println!("voľby: hľadať={}, prihlásenie={}", prefs.show_in_search, prefs.start_at_login);
+}
+
+fn run_integration_command(args: &Args) -> Option<Result<()>> {
+    use taxmath_core::integration;
+    if args.integration_status {
+        print_integration_status();
+        return Some(Ok(()));
+    }
+    if args.install_integration {
+        let result = (|| -> Result<()> {
+            let path = integration::ensure_search_entry().map_err(|e| anyhow::anyhow!(e))?;
+            println!("vyhľadávanie: {}", path.display());
+            let mut prefs = integration::load_prefs();
+            prefs.show_in_search = true;
+            if args.start_at_login {
+                let path = integration::set_autostart(true).map_err(|e| anyhow::anyhow!(e))?;
+                prefs.start_at_login = true;
+                println!("spustenie pri prihlásení: {}", path.display());
+            }
+            integration::save_prefs(&prefs).map_err(|e| anyhow::anyhow!(e))?;
+            print_integration_status();
+            Ok(())
+        })();
+        return Some(result);
+    }
+    if args.remove_integration {
+        let result = (|| -> Result<()> {
+            integration::remove_search_entry().map_err(|e| anyhow::anyhow!(e))?;
+            println!("vyhľadávanie: odstránené");
+            integration::set_autostart(false).map_err(|e| anyhow::anyhow!(e))?;
+            println!("spustenie pri prihlásení: vypnuté");
+            let mut prefs = integration::load_prefs();
+            prefs.show_in_search = false;
+            prefs.start_at_login = false;
+            let _ = integration::save_prefs(&prefs);
+            print_integration_status();
+            Ok(())
+        })();
+        return Some(result);
+    }
+    None
 }
 
 fn main() -> Result<()> {
@@ -46,6 +124,9 @@ fn main() -> Result<()> {
     taxmath_core::diag::install_panic_hook();
     if let Some(path) = taxmath_core::diag::path() {
         eprintln!("log: {}", path.display());
+    }
+    if let Some(result) = run_integration_command(&args) {
+        return result;
     }
     let mut project = match &args.project {
         Some(path) => Project::load(path)?,

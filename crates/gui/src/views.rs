@@ -475,6 +475,83 @@ impl App {
         }
     }
 
+    /// Panel registrácie v systéme. Stav prepínačov vychádza zo skutočných
+    /// položiek na disku, nie z uložených volieb projektu.
+    pub fn system_panel(&mut self, ui: &mut Ui) {
+        let status = self.integration_status.clone();
+        fieldset(ui, t("Systém a spustenie"), |ui| {
+            ui.add_space(3.0);
+            ui.label(RichText::new(t("Aplikácia")).size(12.0).strong());
+            ui.add(
+                egui::Label::new(
+                    RichText::new(status.exe.display().to_string()).monospace().size(10.5).color(muted()),
+                )
+                .truncate(),
+            );
+            ui.add_space(6.0);
+
+            let mut search_on = status.search_registered;
+            let search_response = ui.add_enabled(
+                !status.inside_app_bundle,
+                egui::Checkbox::new(
+                    &mut search_on,
+                    RichText::new(t(
+                        "Nájdeš ma vo vyhľadávaní systému (Štart, Spotlight, spúšťač aplikácií)",
+                    ))
+                    .size(12.5),
+                ),
+            );
+            if search_response.changed() {
+                self.set_search_visible(search_on);
+            }
+            if status.inside_app_bundle {
+                hint(ui, t("Aplikácia beží z .app balíka; Spotlight ho indexuje automaticky."));
+            } else if status.search_registered && !status.search_current {
+                ui.label(
+                    RichText::new(t("Položka ukazuje na starú kópiu aplikácie — obnoví sa pri štarte alebo tlačidlom nižšie."))
+                        .size(11.5)
+                        .color(widgets::amber()),
+                );
+            }
+            if let Some(path) = &status.search_entry {
+                ui.label(RichText::new(t("Položka vyhľadávania")).size(11.0).strong().color(muted()));
+                ui.add(
+                    egui::Label::new(
+                        RichText::new(path.display().to_string()).monospace().size(10.5).color(muted()),
+                    )
+                    .truncate(),
+                );
+            }
+            ui.add_space(6.0);
+
+            let mut login_on = status.autostart_registered;
+            let login_response =
+                ui.checkbox(&mut login_on, RichText::new(t("Spúšťať pri prihlásení do systému")).size(12.5));
+            if login_response.changed() {
+                self.set_start_at_login(login_on);
+            }
+            if let Some(path) = &status.autostart_entry {
+                ui.label(RichText::new(t("Položka prihlásenia")).size(11.0).strong().color(muted()));
+                ui.add(
+                    egui::Label::new(
+                        RichText::new(path.display().to_string()).monospace().size(10.5).color(muted()),
+                    )
+                    .truncate(),
+                );
+            }
+            hint(
+                ui,
+                t(
+                    "Položky sú obyčajné súbory na uvedených cestách. Môžeš ich zmazať aj ručne (napr. priečinok Startup vo Windows); aplikácia si to pri ďalšom štarte všimne a prepínač tomu prispôsobí.",
+                ),
+            );
+            ui.add_space(4.0);
+            if button(ui, t("Znova skontrolovať"), false).clicked() {
+                self.reconcile_integration();
+            }
+        });
+    }
+
     pub fn settings_view(&mut self, ui: &mut Ui) {
         let residency = self.project.settings.residency.clone();
         let status = status_label(self.project.settings.status);
@@ -545,6 +622,8 @@ impl App {
             });
             ui.add_space(12.0);
             country_rules_panel(ui, &residency);
+            ui.add_space(12.0);
+            self.system_panel(ui);
             if self.project.settings != before {
                 self.changed();
             }
@@ -831,6 +910,8 @@ impl App {
                 ui.checkbox(&mut self.debug_hover, t("Zobraziť egui debug pri prejdení myšou"));
             });
         });
+        ui.add_space(12.0);
+        self.system_panel(ui);
         ui.add_space(12.0);
         country_rules_panel(ui, &residency);
         ui.add_space(10.0);

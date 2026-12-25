@@ -66,6 +66,7 @@ amounts), not real user data.
   dividends, per-country credit, warnings); text from statements is escaped so
   it cannot run as a formula.
 - **Update from GitHub** button in the header — downloads the latest repo files and keeps personal data untouched; restart the app after updating.
+- **Findable in system search** — a release build registers itself so typing "TaxMath" in the Windows Start search, Spotlight or a Linux launcher opens the app; optional start-at-sign-in (off by default) in **Settings → System and startup**. Entries are plain removable files, no registry pollution; see [docs/INSTALLATION.md](docs/INSTALLATION.md).
 - **Dark/light theme**, **English/Slovak UI** (English default), **file logs**
   in `logs/taxmath.log` and a diagnostics panel.
 - **Privacy** — all data stays in local files; see [docs/PRIVACY.md](docs/PRIVACY.md).
@@ -107,7 +108,9 @@ cargo run --release -p taxmath-cli -- --year 2026 \
 
 Flags: `--project FILE`, `--json`, `--other-base EUR`, `--dividends-2024`,
 `--log-level error|warn|info|debug|trace`. The CLI exits with an error when
-required data is missing. See `--help`.
+required data is missing. See `--help`. Both binaries also accept
+`--install-integration [--start-at-login]`, `--remove-integration` and
+`--integration-status` to manage system-search registration.
 
 ## Usage
 

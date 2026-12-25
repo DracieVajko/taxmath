@@ -110,6 +110,38 @@ const PAIRS: &[(&str, &str)] = &[
     ("Najprv pridaj výpisy.", "Add statements first."),
     ("Napíš otázku…", "Type a question…"),
     ("Nastavenia výpočtu", "Calculation settings"),
+    ("Aplikácia", "Application"),
+    ("Systém a spustenie", "System and startup"),
+    (
+        "Nájdeš ma vo vyhľadávaní systému (Štart, Spotlight, spúšťač aplikácií)",
+        "Find TaxMath in system search (Start, Spotlight, app launcher)",
+    ),
+    ("Spúšťať pri prihlásení do systému", "Start when I sign in to the system"),
+    ("Položka vyhľadávania", "Search entry"),
+    ("Položka prihlásenia", "Sign-in entry"),
+    (
+        "Aplikácia beží z .app balíka; Spotlight ho indexuje automaticky.",
+        "The app runs from an .app bundle; Spotlight indexes it automatically.",
+    ),
+    (
+        "Položka ukazuje na starú kópiu aplikácie — obnoví sa pri štarte alebo tlačidlom nižšie.",
+        "The entry points to an old copy of the app — it will be refreshed on start or with the button below.",
+    ),
+    (
+        "Položky sú obyčajné súbory na uvedených cestách. Môžeš ich zmazať aj ručne (napr. priečinok Startup vo Windows); aplikácia si to pri ďalšom štarte všimne a prepínač tomu prispôsobí.",
+        "The entries are plain files at the paths shown. You can also delete them manually (for example the Startup folder on Windows); the app notices on the next start and adjusts the toggle.",
+    ),
+    ("Znova skontrolovať", "Check again"),
+    ("TaxMath nájdeš vo vyhľadávaní systému: {path}", "Find TaxMath in system search: {path}"),
+    ("Položka vo vyhľadávaní systému bola odstránená", "Removed the entry from system search"),
+    (
+        "Vyhľadávanie v systéme sa nepodarilo zmeniť: {error}",
+        "Could not change system search visibility: {error}",
+    ),
+    ("TaxMath sa spustí pri prihlásení: {path}", "TaxMath will start at sign-in: {path}"),
+    ("Spustenie pri prihlásení bolo vypnuté", "Start at sign-in turned off"),
+    ("Spustenie pri prihlásení sa nepodarilo zmeniť: {error}", "Could not change start at sign-in: {error}"),
+    ("Systémová integrácia sa nepodarila: {error}", "System integration failed: {error}"),
     (
         "Načítaj celú históriu účtu, nie iba jeden rok. Bez starších nákupov sa zisk nedá vypočítať.",
         "Load the whole account history, not just one year. Without older purchases the profit cannot be computed.",

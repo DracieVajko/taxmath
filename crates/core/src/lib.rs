@@ -7,6 +7,7 @@ pub mod countries;
 pub mod diag;
 pub mod fx;
 pub mod importer;
+pub mod integration;
 pub mod lots;
 pub mod model;
 pub mod project;
