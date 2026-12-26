@@ -1,0 +1,112 @@
+name: Release
+
+# Značka v1.2.3 zostaví archívy a zverejní vydanie. Ručné spustenie iba zostaví archívy.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_BUILD: "20261215"
+  PYTHON_VERSION: "3.12.16"
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows-x64
+            target: x86_64-pc-windows-msvc
+            python_sha256: 51ce1061f62891598a63d3adefd55d4e6381ac82f2d2dbc7fe352511789831da
+          - os: ubuntu-22.04
+            name: linux-x64
+            target: x86_64-unknown-linux-gnu
+            python_sha256: 482ab7e324d42b0701f9ae88a8a86e9591b84a9a89d69e91d760796474609aad
+          - os: macos-15
+            name: macos-arm64
+            target: aarch64-apple-darwin
+            python_sha256: 608715a9847420a9928bdf8d2fb8138b85fdd688880a5f957c25513160597255
+          - os: macos-15-intel
+            name: macos-x64
+            target: x86_64-apple-darwin
+            python_sha256: c6383b7e07bfda82bde259e716b1a66b57e794601bc883c4a60a14d5685fa995
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+      NAME: ${{ matrix.name }}
+      PYTHON_SHA256: ${{ matrix.python_sha256 }}
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Tag matches the version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != version $version"; exit 1; }
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Build
+        run: |
+          native() { if command -v cygpath >/dev/null; then cygpath -w "$1"; else echo "$1"; fi; }
+          # Cesty zostavovacieho počítača nepatria do programu.
+          sep=$'\x1f'
+          export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$(native "$HOME")=/build${sep}--remap-path-prefix=$(native "$PWD")=/taxmath"
+          cargo build --release --locked --target "$TARGET" -p taxmath-gui -p taxmath-cli
+      - name: Bundled Python
+        run: |
+          archive="cpython-$PYTHON_VERSION+$PYTHON_BUILD-$TARGET-install_only_stripped.tar.gz"
+          curl --proto '=https' --tlsv1.2 -fsSL --retry 3 -o python.tar.gz \
+            "https://github.com/astral-sh/python-build-standalone/releases/download/$PYTHON_BUILD/${archive/+/%2B}"
+          if command -v sha256sum >/dev/null; then actual=$(sha256sum python.tar.gz); else actual=$(shasum -a 256 python.tar.gz); fi
+          test "${actual%% *}" = "$PYTHON_SHA256" || { echo "Python checksum mismatch"; exit 1; }
+          bash packaging/stage.sh "$TARGET" python.tar.gz stage
+      - name: Try the packaged importer
+        run: bash packaging/smoke.sh stage
+      - name: Archive
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            (cd stage && 7z a -tzip -mx=9 "../TaxMath-$NAME.zip" TaxMath)
+          else
+            tar -czf "TaxMath-$NAME.tar.gz" -C stage TaxMath
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: TaxMath-${{ matrix.name }}
+          path: TaxMath-*.*
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Checksums and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd assets
+          sha256sum TaxMath-* > SHA256SUMS
+          cat SHA256SUMS
+          test "$(wc -l < SHA256SUMS)" -eq 4
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "TaxMath ${GITHUB_REF_NAME#v}" --generate-notes ./*
