@@ -2,123 +2,70 @@
 
 mod app;
 mod jobs;
-mod lang;
-mod views;
+mod pages;
+#[cfg(test)]
+mod screens;
+mod shell;
+mod theme;
 mod widgets;
+mod words;
 
 use eframe::egui;
 use std::path::PathBuf;
+use taxmath_core::integration::{self, Command};
+use taxmath_core::prefs::AppPrefs;
 
-fn print_integration_status() {
-    use taxmath_core::integration;
-    let prefs = integration::load_prefs();
-    let status = integration::status();
-    println!("TaxMath — systémová integrácia ({})", status.os_label);
-    println!("exe: {}", status.exe.display());
-    match &status.search_entry {
-        Some(path) => println!(
-            "vyhľadávanie: {} ({})",
-            if status.search_registered { "registrované" } else { "neregistrované" },
-            path.display()
-        ),
-        None => println!("vyhľadávanie: na tomto systéme sa nepodporuje"),
-    }
-    match &status.autostart_entry {
-        Some(path) => println!(
-            "spustenie pri prihlásení: {} ({})",
-            if status.autostart_registered { "zapnuté" } else { "vypnuté" },
-            path.display()
-        ),
-        None => println!("spustenie pri prihlásení: na tomto systéme sa nepodporuje"),
-    }
-    println!("voľby: hľadať={}, prihlásenie={}", prefs.show_in_search, prefs.start_at_login);
-}
+const ICON: &[u8] = include_bytes!("../../../packaging/taxmath.png");
 
-/// Príkazy bez okna: registrácia do vyhľadávania systému a autostart.
-/// Vracia kód ukončenia, ak bol zadaný niektorý z príkazov.
-fn headless_integration(args: &[String]) -> Option<i32> {
-    use taxmath_core::integration;
-    if args.iter().any(|arg| arg == "--integration-status") {
-        print_integration_status();
-        return Some(0);
+/// Príkazy bez okna: registrácia do vyhľadávania systému a spustenie pri prihlásení.
+fn headless(args: &[String]) -> Option<i32> {
+    let has = |name: &str| args.iter().any(|arg| arg == name);
+    let command = if has("--integration-status") {
+        Command::Status
+    } else if has("--install-integration") {
+        Command::Install { start_at_login: has("--start-at-login") }
+    } else if has("--remove-integration") {
+        Command::Remove
+    } else {
+        return None;
+    };
+    taxmath_core::i18n::set_english(AppPrefs::load().language.is_english());
+    match integration::run_command(command) {
+        Ok(text) => {
+            println!("{text}");
+            Some(0)
+        }
+        Err(error) => {
+            eprintln!("{error}");
+            Some(1)
+        }
     }
-    if args.iter().any(|arg| arg == "--install-integration") {
-        let mut ok = true;
-        match integration::ensure_search_entry() {
-            Ok(path) => println!("vyhľadávanie: {}", path.display()),
-            Err(error) => {
-                eprintln!("vyhľadávanie: zlyhalo: {error}");
-                ok = false;
-            }
-        }
-        let mut prefs = integration::load_prefs();
-        prefs.show_in_search = true;
-        if args.iter().any(|arg| arg == "--start-at-login") {
-            match integration::set_autostart(true) {
-                Ok(path) => {
-                    prefs.start_at_login = true;
-                    println!("spustenie pri prihlásení: {}", path.display());
-                }
-                Err(error) => {
-                    eprintln!("spustenie pri prihlásení: zlyhalo: {error}");
-                    ok = false;
-                }
-            }
-        }
-        if let Err(error) = integration::save_prefs(&prefs) {
-            eprintln!("voľby sa neuložili: {error}");
-            ok = false;
-        }
-        print_integration_status();
-        return Some(if ok { 0 } else { 1 });
-    }
-    if args.iter().any(|arg| arg == "--remove-integration") {
-        let mut ok = true;
-        match integration::remove_search_entry() {
-            Ok(_) => println!("vyhľadávanie: odstránené"),
-            Err(error) => {
-                eprintln!("vyhľadávanie: {error}");
-                ok = false;
-            }
-        }
-        match integration::set_autostart(false) {
-            Ok(_) => println!("spustenie pri prihlásení: vypnuté"),
-            Err(error) => {
-                eprintln!("spustenie pri prihlásení: {error}");
-                ok = false;
-            }
-        }
-        let mut prefs = integration::load_prefs();
-        prefs.show_in_search = false;
-        prefs.start_at_login = false;
-        let _ = integration::save_prefs(&prefs);
-        print_integration_status();
-        return Some(if ok { 0 } else { 1 });
-    }
-    None
 }
 
 fn main() -> eframe::Result {
-    taxmath_core::diag::init(taxmath_core::diag::Level::Debug, None, cfg!(debug_assertions));
+    taxmath_core::diag::init(taxmath_core::diag::Level::Info, None, cfg!(debug_assertions));
     taxmath_core::diag::install_panic_hook();
-    let cli_args: Vec<String> =
+    let args: Vec<String> =
         std::env::args_os().skip(1).map(|arg| arg.to_string_lossy().into_owned()).collect();
-    if let Some(code) = headless_integration(&cli_args) {
+    if let Some(code) = headless(&args) {
         std::process::exit(code);
     }
     let project = std::env::args_os().nth(1).map(PathBuf::from);
-    let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_title("TaxMath")
-            .with_inner_size([1180.0, 780.0])
-            .with_min_inner_size([860.0, 560.0]),
-        ..Default::default()
-    };
+    let prefs = AppPrefs::load();
+    let mut viewport = egui::ViewportBuilder::default()
+        .with_title("TaxMath")
+        .with_app_id("taxmath")
+        .with_inner_size(prefs.window.unwrap_or([1180.0, 780.0]))
+        .with_min_inner_size([420.0, 520.0]);
+    if let Ok(icon) = eframe::icon_data::from_png_bytes(ICON) {
+        viewport = viewport.with_icon(icon);
+    }
+    let options = eframe::NativeOptions { viewport, ..Default::default() };
     eframe::run_native(
         "taxmath",
         options,
         Box::new(move |context| {
-            widgets::apply_style(&context.egui_ctx);
+            theme::install_fonts(&context.egui_ctx);
             Ok(Box::new(app::App::new(project)))
         }),
     )

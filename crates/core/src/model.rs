@@ -113,6 +113,13 @@ impl Event {
         if self.isin.is_empty() { &self.symbol } else { &self.isin }
     }
 
+    /// Štát podľa predpony ISIN. `XS` a `EU` sú medzinárodné kódy, nie štáty.
+    pub fn isin_country(&self) -> Option<&str> {
+        self.isin
+            .get(..2)
+            .filter(|code| code.bytes().all(|b| b.is_ascii_uppercase()) && !matches!(*code, "XS" | "EU"))
+    }
+
     pub fn asset(&self) -> Option<Asset> {
         match &self.kind {
             EventKind::Buy { asset, .. }

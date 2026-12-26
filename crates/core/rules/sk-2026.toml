@@ -1,4 +1,7 @@
 # Pravidlá pre rezidenta SR, zdaňovacie obdobie 2026.
+# Overené 26. 12. 2026 v úplnom znení zákonov:
+#   595/2003 Z. z. (§ 15 a § 32) https://static.slov-lex.sk/static/SK/ZZ/2003/595/20260101.print.html
+#   580/2004 Z. z. (§ 38ezk)     https://static.slov-lex.sk/static/SK/ZZ/2004/580/20260101.print.html
 country = "SK"
 year = 2026
 
@@ -18,13 +21,13 @@ rate = "0.35"
 [rates]
 capital_income = "0.19"
 dividend = "0.07"
-dividend_profit_2024 = "0.10" # NEOVERENÉ v tomto prieskume
+dividend_profit_2024 = "0.10" # § 15 písm. a) piaty bod v znení od 1. 1. 2024, zisk za obdobie začaté v roku 2024
 dividend_noncooperative = "0.35"
-health = "0.16"
+health = "0.16"                # § 38ezk zákona 580/2004: 16 % od 1. 1. 2026 do 31. 12. 2027
 
 [limits]
 securities_exemption = "500"
-filing_threshold = "2983.37"
+filing_threshold = "2983.37" # 50 % nezdaniteľnej časti, https://podpora.financnasprava.sk (otázka 309996)
 
 [filing]
 deadline = "2027-03-31"

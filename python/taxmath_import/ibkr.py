@@ -9,7 +9,7 @@ from typing import Any
 
 from .common import (
     ISIN_PATTERN, Columns, ImportFailure, Statement, classify, money, optional_decimal,
-    parse_decimal, parse_time, read_csv, text,
+    parse_decimal, parse_time, read_csv, say, text,
 )
 
 SPOT = {"Stocks": "stock", "Crypto": "crypto", "Bonds": "bond"}
@@ -49,15 +49,20 @@ def load(path: Path) -> Statement:
     for number, cols, row in sections.get("Interest", []):
         if text(cols.get(row, "Currency")).startswith("Total"):
             continue
-        amount = parse_decimal(cols.get(row, "Amount"))
-        if amount > 0:
-            statement.add("interest", parse_time(cols.get(row, "Date")),
-                          name=text(cols.get(row, "Description")),
-                          amount=money(amount, text(cols.get(row, "Currency"))))
+        try:
+            amount = parse_decimal(cols.get(row, "Amount"))
+            if amount > 0:
+                statement.add("interest", parse_time(cols.get(row, "Date")),
+                              name=text(cols.get(row, "Description")),
+                              amount=money(amount, text(cols.get(row, "Currency"))))
+        except ImportFailure as error:
+            statement.skip(number, f"Interest: {error}", important=True)
     for number, cols, row in sections.get("Corporate Actions", []):
         description = text(cols.get(row, "Description"))
         if description:
-            statement.skip(number, f"korporátna udalosť, posúď ručne: {description}", important=True)
+            statement.skip(number, say(
+                f"korporátna udalosť, posúď ručne: {description}",
+                f"corporate action, assess manually: {description}"), important=True)
     return statement
 
 
@@ -78,7 +83,9 @@ def _trade(statement: Statement, instruments: dict[str, tuple[str, str, str]], n
             statement.add("derivative_result", time, result=money(result, currency), **common)
         return
     if category not in SPOT:
-        statement.skip(number, f"{symbol}: {category} zatiaľ nie je podporené", important=True)
+        statement.skip(number, say(
+            f"{symbol}: {category} zatiaľ nie je podporené",
+            f"{symbol}: {category} is not supported yet"), important=True)
         return
     asset = SPOT[category]
     if asset == "stock":
@@ -101,10 +108,17 @@ def _dividends(statement: Statement, instruments: dict[str, tuple[str, str, str]
             if currency.startswith("Total"):
                 continue
             description = text(cols.get(row, "Description"))
-            amount = parse_decimal(cols.get(row, "Amount"))
+            try:
+                amount = parse_decimal(cols.get(row, "Amount"))
+                parse_time(cols.get(row, "Date"))
+            except ImportFailure as error:
+                statement.skip(number, f"{section}: {error}", important=True)
+                continue
             isin = ISIN_PATTERN.search(description)
             if not isin:
-                statement.skip(number, f"{section}: bez ISIN, posúď ručne: {description}", important=True)
+                statement.skip(number, say(
+                    f"{section}: bez ISIN, posúď ručne: {description}",
+                    f"{section}: no ISIN, assess manually: {description}"), important=True)
                 continue
             key = (isin.group(0), text(cols.get(row, "Date")), currency)
             entry = merged.setdefault(

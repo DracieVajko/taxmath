@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import os
 import re
 import zipfile
 from dataclasses import dataclass, field
@@ -11,12 +12,19 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
+from xml.etree.ElementTree import ParseError
+
+from defusedxml.common import DefusedXmlException
 
 SCHEMA_VERSION = 1
 MAX_FILE_BYTES = 50 * 1024 * 1024
 MAX_UNPACKED_BYTES = 500 * 1024 * 1024
 
 ISIN_PATTERN = re.compile(r"\b[A-Z]{2}[A-Z0-9]{9}[0-9]\b")
+# Čiarka je oddeľovač tisícov iba v skupinách po troch: 1,234.56
+THOUSANDS = re.compile(r"-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?")
+# Európsky zápis: 1234,56 alebo 1.234,56
+DECIMAL_COMMA = re.compile(r"-?(\d+|[1-9]\d{0,2}(\.\d{3})+),\d+")
 NUMBER_PATTERN = re.compile(r"-?\d+(\.\d+)?([eE][-+]?\d+)?")
 DATE_FORMATS = (
     "%Y-%m-%d %H:%M:%S.%f",
@@ -33,6 +41,11 @@ DATE_FORMATS = (
 )
 
 
+def say(slovak: str, english: str) -> str:
+    """Správa v jazyku aplikácie; jazyk posiela Rust v premennej TAXMATH_LANG."""
+    return english if os.environ.get("TAXMATH_LANG") == "en" else slovak
+
+
 class ImportFailure(Exception):
     """Výpis sa nedá spracovať; správa je určená používateľovi."""
 
@@ -42,16 +55,23 @@ def text(value: Any) -> str:
 
 
 def parse_decimal(value: Any) -> Decimal:
-    """Číslo s desatinnou bodkou; čiarka je oddeľovač tisícov, zátvorky sú mínus."""
-    raw = re.sub(r"[\s\u00a0\u202f,$€]", "", text(value))
+    """Číslo z výpisu; zátvorky sú mínus.
+
+    Nejednoznačné „1,234“ sú tisíce (tak píšu anglické výpisy brokerov), „12,5“ je dvanásť a pol.
+    """
+    raw = re.sub(r"[\s\u00a0\u202f$€]", "", text(value))
     if raw.startswith("(") and raw.endswith(")"):
         raw = "-" + raw[1:-1]
+    if THOUSANDS.fullmatch(raw):
+        raw = raw.replace(",", "")
+    elif DECIMAL_COMMA.fullmatch(raw):
+        raw = raw.replace(".", "").replace(",", ".")
     if not NUMBER_PATTERN.fullmatch(raw):
-        raise ImportFailure(f"neplatné číslo {text(value)!r}")
+        raise ImportFailure(say(f"neplatné číslo {text(value)!r}", f"invalid number {text(value)!r}"))
     try:
         return Decimal(raw)
     except InvalidOperation as error:
-        raise ImportFailure(f"neplatné číslo {text(value)!r}") from error
+        raise ImportFailure(say(f"neplatné číslo {text(value)!r}", f"invalid number {text(value)!r}")) from error
 
 
 def optional_decimal(value: Any) -> Decimal:
@@ -69,7 +89,7 @@ def parse_time(value: Any) -> datetime:
             return datetime.strptime(raw, pattern)
         except ValueError:
             continue
-    raise ImportFailure(f"neplatný dátum {raw!r}")
+    raise ImportFailure(say(f"neplatný dátum {raw!r}", f"invalid date {raw!r}"))
 
 
 def money(amount: Decimal, currency: str) -> dict[str, str]:
@@ -78,7 +98,7 @@ def money(amount: Decimal, currency: str) -> dict[str, str]:
     if currency in ("GBX", "GBp"):
         amount, currency = amount / 100, "GBP"
     if not re.fullmatch(r"[A-Z]{3}", currency):
-        raise ImportFailure(f"neplatná mena {currency!r}")
+        raise ImportFailure(say(f"neplatná mena {currency!r}", f"invalid currency {currency!r}"))
     return {"amount": format(amount.normalize(), "f"), "currency": currency}
 
 
@@ -142,8 +162,10 @@ def read_csv(path: Path) -> list[list[str]]:
             first_line = sample.splitlines()[0] if sample else ""
             delimiter = ";" if first_line.count(";") > first_line.count(",") else ","
             return [row for row in csv.reader(handle, delimiter=delimiter)]
+    except csv.Error as error:
+        raise ImportFailure(say("poškodené CSV", "damaged CSV file")) from error
     except UnicodeDecodeError as error:
-        raise ImportFailure("súbor nie je v kódovaní UTF-8") from error
+        raise ImportFailure(say("súbor nie je v kódovaní UTF-8", "the file is not UTF-8 text")) from error
 
 
 def read_workbook(path: Path) -> dict[str, list[tuple[Any, ...]]]:
@@ -154,10 +176,10 @@ def read_workbook(path: Path) -> dict[str, list[tuple[Any, ...]]]:
     try:
         with zipfile.ZipFile(path) as archive:
             if sum(item.file_size for item in archive.infolist()) > MAX_UNPACKED_BYTES:
-                raise ImportFailure("súbor je po rozbalení príliš veľký")
+                raise ImportFailure(say("súbor je po rozbalení príliš veľký", "the file is too large when unpacked"))
         book = openpyxl.load_workbook(path, read_only=False, data_only=True)
-    except (zipfile.BadZipFile, KeyError, ValueError) as error:
-        raise ImportFailure("súbor nie je platný .xlsx") from error
+    except (zipfile.BadZipFile, KeyError, ValueError, TypeError, ParseError, DefusedXmlException) as error:
+        raise ImportFailure(say("súbor nie je platný .xlsx", "the file is not a valid .xlsx")) from error
     return {
         sheet.title.strip().lower(): list(sheet.iter_rows(values_only=True))
         for sheet in book.worksheets
@@ -166,7 +188,7 @@ def read_workbook(path: Path) -> dict[str, list[tuple[Any, ...]]]:
 
 def check_size(path: Path) -> None:
     if path.stat().st_size > MAX_FILE_BYTES:
-        raise ImportFailure("súbor je väčší ako 50 MB")
+        raise ImportFailure(say("súbor je väčší ako 50 MB", "the file is larger than 50 MB"))
 
 
 class Columns:
@@ -194,5 +216,6 @@ class Columns:
 
     def require(self, row: Any, *names: str) -> Any:
         if not self.has(*names):
-            raise ImportFailure(f"vo výpise chýba stĺpec {names[0]!r}")
+            raise ImportFailure(say(
+                f"vo výpise chýba stĺpec {names[0]!r}", f"the statement has no column {names[0]!r}"))
         return self.get(row, *names)

@@ -5,17 +5,17 @@ from __future__ import annotations
 from pathlib import Path
 
 from . import etoro, generic, ibkr, trading212, trading212_pdf, xtb
-from .common import ImportFailure, Statement, read_csv, read_workbook
+from .common import ImportFailure, Statement, read_csv, read_workbook, say
 
 
 def load(path: Path) -> Statement:
     if not path.is_file():
-        raise ImportFailure(f"súbor {path.name} neexistuje")
+        raise ImportFailure(say(f"súbor {path.name} neexistuje", f"the file {path.name} does not exist"))
     suffix = path.suffix.lower()
     if suffix == ".csv":
         rows = read_csv(path)
         if not rows:
-            raise ImportFailure("súbor je prázdny")
+            raise ImportFailure(say("súbor je prázdny", "the file is empty"))
         header = [cell.strip() for cell in rows[0]]
         if trading212.matches(header):
             return trading212.load(path)
@@ -38,7 +38,13 @@ def load(path: Path) -> Statement:
     elif suffix == ".pdf":
         if trading212_pdf.matches(path):
             return trading212_pdf.load(path)
-        raise ImportFailure("PDF nie je podporovaný výpis; zatiaľ vie appka čítať PDF výpisy Trading 212")
+        raise ImportFailure(say(
+            "toto PDF nie je podporovaný výpis; z PDF sa číta iba Trading 212",
+            "this PDF is not a supported statement; only Trading 212 PDFs can be read"))
     else:
-        raise ImportFailure(f"formát {suffix or 'bez prípony'} nie je podporený, použi .csv, .xlsx alebo PDF Trading 212")
-    raise ImportFailure("výpis sa nepodarilo rozpoznať; použi vlastné CSV podľa docs/VLASTNE-CSV.md")
+        raise ImportFailure(say(
+            f"formát {suffix or 'bez prípony'} nie je podporený, použi .csv, .xlsx alebo PDF Trading 212",
+            f"the format {suffix or 'without extension'} is not supported, use .csv, .xlsx or a Trading 212 PDF"))
+    raise ImportFailure(say(
+        "výpis sa nepodarilo rozpoznať; použi vlastné CSV podľa návodu",
+        "the statement was not recognised; use the custom CSV described in the manual"))

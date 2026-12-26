@@ -173,12 +173,85 @@ def test_agent_endpoint_and_document_reading(tmp_path):
     assert read_document(document) == "# Poznámka\nAhoj"
 
 
-def test_update_helper_rejects_unsafe_paths():
-    from run_update import safe_relative
+def test_agent_never_follows_redirects():
+    from run_agent import NoRedirect
 
-    assert safe_relative("crates/core/src/lib.rs") == Path("crates") / "core" / "src" / "lib.rs"
-    assert safe_relative("../evil.txt") is None
-    assert safe_relative("/etc/passwd") is None
-    assert safe_relative("C:/Windows/evil.dll") is None
-    assert safe_relative("data/secret.json") is None
-    assert safe_relative("python/.venv/pyvenv.cfg") is None
+    assert NoRedirect().redirect_request(None, None, 302, "", {}, "https://example.com/") is None
+
+
+@pytest.mark.parametrize(("raw", "expected"), [
+    ("12,50", "12.50"), ("1234,5", "1234.5"), ("1.234,56", "1234.56"), ("1 234,56", "1234.56"),
+    ("0,125", "0.125"), ("1,234", "1234"), ("1,234,567", "1234567"), ("-1,234.5", "-1234.5"),
+])
+def test_decimal_comma_is_not_dropped(raw, expected):
+    assert parse_decimal(raw) == Decimal(expected)
+
+
+@pytest.mark.parametrize("raw", ["1,23,456", "12,34.5", "1,2,3"])
+def test_unclear_grouping_is_an_error(raw):
+    with pytest.raises(ImportFailure):
+        parse_decimal(raw)
+
+
+CUSTOM = "type;time;asset;symbol;quantity;amount;currency\n"
+
+
+def test_custom_csv_refuses_ambiguous_number(tmp_path):
+    good = load(write(tmp_path, CUSTOM + "buy;2025-01-02;stock;A;1,5;12,50;EUR\n"))
+    assert good.events[0]["quantity"] == "1.5" and good.events[0]["amount"]["amount"] == "12.5"
+    bad = load(write(tmp_path, CUSTOM + "buy;2025-01-02;stock;A;1;1,234;EUR\n"))
+    assert not bad.events and bad.skipped[0]["important"]
+
+
+def test_bad_ibkr_row_does_not_lose_the_rest(tmp_path):
+    content = (
+        "Statement,Header,Field Name,Field Value\n"
+        "Interest,Header,Currency,Date,Description,Amount\n"
+        "Interest,Data,USD,2025-01-05,Good,5\n"
+        "Interest,Data,USD,2025-01-05,Bad,abc\n"
+        "Dividends,Header,Currency,Date,Description,Amount\n"
+        "Dividends,Data,USD,not a date,X(US0000000001) Dividend,5\n"
+    )
+    statement = load(write(tmp_path, content))
+    assert [event["name"] for event in statement.events] == ["Good"]
+    assert len(statement.skipped) == 2 and all(row["important"] for row in statement.skipped)
+
+
+def test_etoro_staking_is_reported_as_unresolved():
+    from taxmath_import import etoro
+
+    sheets = {
+        "closed positions": [("Position ID",)],
+        "account activity": [("Date", "Type", "Amount"), ("01/02/2025 10:00:00", "Staking", 5)],
+    }
+    assert etoro.load(Path("x.xlsx"), sheets).skipped[0]["important"]
+
+
+def test_messages_follow_the_app_language(tmp_path, monkeypatch):
+    path = write(tmp_path, "")
+    monkeypatch.setenv("TAXMATH_LANG", "en")
+    with pytest.raises(ImportFailure, match="the file is empty"):
+        load(path)
+    monkeypatch.setenv("TAXMATH_LANG", "sk")
+    with pytest.raises(ImportFailure, match="prázdny"):
+        load(path)
+
+
+def test_language_does_not_change_event_ids(tmp_path, monkeypatch):
+    ids = []
+    for language in ("sk", "en"):
+        monkeypatch.setenv("TAXMATH_LANG", language)
+        ids.append([event["id"] for event in load(SAMPLES / "DEMO-xtb.xlsx").events])
+    assert ids[0] == ids[1]
+
+
+def test_xml_bomb_in_workbook_is_refused(tmp_path):
+    import zipfile
+
+    path = tmp_path / "bomb.xlsx"
+    bomb = '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "aaaa">]><x>&a;</x>'
+    with zipfile.ZipFile(SAMPLES / "DEMO-xtb.xlsx") as source, zipfile.ZipFile(path, "w") as target:
+        for item in source.namelist():
+            target.writestr(item, bomb if item == "xl/workbook.xml" else source.read(item))
+    with pytest.raises(ImportFailure):
+        load(path)

@@ -15,7 +15,7 @@ from typing import Any, Iterable
 
 import pypdfium2 as pdfium
 
-from .common import ISIN_PATTERN, ImportFailure, Statement, classify, money
+from .common import ISIN_PATTERN, ImportFailure, Statement, classify, money, say
 
 BROKER = "Trading 212"
 SPACE = re.compile(r"\s+")
@@ -123,7 +123,7 @@ def _symbol_currency(text: str) -> str:
 def _euro_number(raw: str) -> Decimal:
     text = re.sub(r"[^0-9,.-]", "", _raw(raw))
     if not re.fullmatch(r"-?\d[\d.,]*", text):
-        raise ImportFailure(f"neplatné číslo {raw!r}")
+        raise ImportFailure(say(f"neplatné číslo {raw!r}", f"invalid number {raw!r}"))
     negative = text.startswith("-")
     text = text.lstrip("-")
     if "," in text and "." in text:
@@ -138,7 +138,7 @@ def _euro_number(raw: str) -> Decimal:
     try:
         value = Decimal(text)
     except Exception as error:
-        raise ImportFailure(f"neplatné číslo {raw!r}") from error
+        raise ImportFailure(say(f"neplatné číslo {raw!r}", f"invalid number {raw!r}")) from error
     return -value if negative else value
 
 
@@ -146,16 +146,16 @@ def _amount(text: str) -> tuple[Decimal, str]:
     raw = _clean(text)
     match = NUMBER.search(raw.replace(" ", ""))
     if not match:
-        raise ImportFailure(f"chýba suma v bunke {raw!r}")
+        raise ImportFailure(say(f"chýba suma v bunke {raw!r}", f"no amount in the cell {raw!r}"))
     currency = _symbol_currency(raw)
     if not currency:
-        raise ImportFailure(f"chýba mena v bunke {raw!r}")
+        raise ImportFailure(say(f"chýba mena v bunke {raw!r}", f"no currency in the cell {raw!r}"))
     return _euro_number(match.group(0)), currency
 
 
 def _number(text: str) -> Decimal:
     if not NUMBER.fullmatch(_raw(text)):
-        raise ImportFailure(f"neplatné číslo {text!r}")
+        raise ImportFailure(say(f"neplatné číslo {text!r}", f"invalid number {text!r}"))
     return _euro_number(text)
 
 
@@ -252,7 +252,7 @@ class _Reader:
             self.statement.warnings.append(message)
 
     def skip(self, page: int, text: str, important: bool = True) -> None:
-        reason = f"strana {page}: {text}"
+        reason = say(f"strana {page}: {text}", f"page {page}: {text}")
         if all(item["reason"] != reason for item in self.statement.skipped):
             self.statement.skip(page, reason, important=important)
 
@@ -260,12 +260,12 @@ class _Reader:
         try:
             document = pdfium.PdfDocument(str(self.path))
         except Exception as error:
-            raise ImportFailure(f"PDF sa nedá otvoriť: {error}") from error
+            raise ImportFailure(say(f"PDF sa nedá otvoriť: {error}", f"the PDF cannot be opened: {error}")) from error
         try:
             if len(document) == 0:
-                raise ImportFailure("PDF nemá žiadnu stranu")
+                raise ImportFailure(say("PDF nemá žiadnu stranu", "the PDF has no pages"))
             if "trading212" not in _compact(_line_text_from_page(document[0])):
-                raise ImportFailure("PDF nie je výpis Trading 212")
+                raise ImportFailure(say("PDF nie je výpis Trading 212", "the PDF is not a Trading 212 statement"))
             for index in range(len(document)):
                 rows = _page_rows(document[index])
                 self._account_from_rows(rows)
@@ -274,9 +274,13 @@ class _Reader:
             document.close()
         self._finish_splits()
         if self.source_warning:
-            self.warn("Pri niektorej dividende chýba známa krajina zdroja; použitá predpona ISIN, over ju")
+            self.warn(say(
+                "Pri niektorej dividende chýba známa krajina zdroja; použitá predpona ISIN, over ju",
+                "A dividend has no known source country; the ISIN prefix was used, check it"))
         if not self.statement.events and not self.statement.skipped:
-            self.warn("Výpis neobsahuje zdaniteľné udalosti ani nerozpoznané riadky")
+            self.warn(say(
+                "Výpis neobsahuje zdaniteľné udalosti ani nerozpoznané riadky",
+                "The statement has no taxable events and no unrecognised rows"))
 
     def _account_from_rows(self, rows: list[tuple[float, list[tuple[float, float, str]]]]) -> None:
         for top, cells in rows[:8]:
@@ -298,8 +302,8 @@ class _Reader:
             if pending is not None:
                 self.skip(
                     page,
-                    f"neúplný zalomený riadok transakcie {pending.get('date', '')} "
-                    f"{pending.get('time', '')} {pending.get('body', '')!r}",
+                    say("neúplný zalomený riadok transakcie", "incomplete wrapped transaction row")
+                    + f" {pending.get('date', '')} {pending.get('time', '')} {pending.get('body', '')!r}",
                 )
                 pending = None
 
@@ -324,7 +328,9 @@ class _Reader:
                     flush()
                     self._trade(page, tokens, head)
                 else:
-                    self.skip(page, f"účet {self.account} nie je v tejto verzii podporovaný")
+                    self.skip(page, say(
+                        f"účet {self.account} nie je v tejto verzii podporovaný",
+                        f"the {self.account} account is not supported in this version"))
                 continue
 
             # 2) Dividenda (Activity Statement).
@@ -340,7 +346,9 @@ class _Reader:
                 if self.account == "Invest":
                     self._cash_transactions(page, tokens, match)
                 else:
-                    self.skip(page, f"účet {self.account} nie je v tejto verzii podporovaný")
+                    self.skip(page, say(
+                        f"účet {self.account} nie je v tejto verzii podporovaný",
+                        f"the {self.account} account is not supported in this version"))
                 continue
 
             # 4) Hotovosť v Activity Statemente na jednom riadku.
@@ -365,7 +373,7 @@ class _Reader:
                     pending["time"] = head
                     try_emit()
                 else:
-                    self.skip(page, f"osamotený čas {head}")
+                    self.skip(page, say(f"osamotený čas {head}", f"a time without a transaction {head}"))
                 continue
             first_x = tokens[0][0]
             if 78 <= first_x <= 105 and pending is not None:
@@ -377,7 +385,8 @@ class _Reader:
             # 6) Neznámy dátový riadok.
             if re.match(r"^\d{4}-\d{2}-\d{2}", _raw(_field(tokens, 0, 120))) \
                     or re.match(r"^\d{2}/\d{2}/\d{4}", _raw(_field(tokens, 195, 300))):
-                self.skip(page, f"nerozpoznaný riadok {line[:90]!r}")
+                self.skip(page, say(
+                    f"nerozpoznaný riadok {line[:90]!r}", f"unrecognised row {line[:90]!r}"))
 
         if pending is not None:
             if pending.get("time") and pending.get("body") and pending.get("amount"):
@@ -402,13 +411,15 @@ class _Reader:
                 return
             if not ticker or not order or action is None or quantity <= 0:
                 raise ImportFailure(
-                    f"chýbajú povinné polia (symbol={ticker!r}, príkaz={order!r}, "
-                    f"smer={action!r}, množstvo={quantity})"
+                    say("chýbajú povinné polia", "required fields are missing")
+                    + f" (ticker={ticker!r}, order={order!r}, side={action!r}, quantity={quantity})"
                 )
             value, currency = _amount(value_text)
             price_currency = _symbol_currency(price_text)
             if price_currency and price_currency != currency:
-                raise ImportFailure(f"mena ceny {price_currency} a hodnoty {currency} nesedia")
+                raise ImportFailure(say(
+                    f"mena ceny {price_currency} a hodnoty {currency} nesedia",
+                    f"the price currency {price_currency} and the value currency {currency} differ"))
             fees = []
             for left, right in ((675, 720), (720, 756)):
                 text = _field(tokens, left, right)
@@ -428,7 +439,7 @@ class _Reader:
                 name=ticker,
             )
         except (ImportFailure, ValueError) as error:
-            self.skip(page, f"obchod: {error}")
+            self.skip(page, say(f"obchod: {error}", f"trade: {error}"))
 
     def _split_leg(
         self, page: int, tokens: Any, stamp: str, ticker: str, isin: str,
@@ -437,11 +448,14 @@ class _Reader:
         """CZ/AJ: rozdelenie akcií je dvojica predaj starej a nákup novej pozície."""
         try:
             if action not in ("buy", "sell") or quantity <= 0 or not ticker:
-                raise ImportFailure("rozdelenie akcií nemá smer alebo množstvo")
+                raise ImportFailure(say(
+                    "rozdelenie akcií nemá smer alebo množstvo", "the stock split has no side or quantity"))
             value, currency = _amount(_field(tokens, 446, 495))
             price, price_currency = _amount(price_text)
             if price_currency != currency:
-                raise ImportFailure(f"mena ceny {price_currency} a hodnoty {currency} nesedia")
+                raise ImportFailure(say(
+                    f"mena ceny {price_currency} a hodnoty {currency} nesedia",
+                    f"the price currency {price_currency} and the value currency {currency} differ"))
             self.split_legs.append({
                 "page": page,
                 "time": datetime.fromisoformat(f"{stamp[:10]}T{stamp[10:]}"),
@@ -454,7 +468,7 @@ class _Reader:
                 "currency": currency,
             })
         except (ImportFailure, ValueError) as error:
-            self.skip(page, f"rozdelenie akcií: {error}")
+            self.skip(page, say(f"rozdelenie akcií: {error}", f"stock split: {error}"))
 
     def _finish_splits(self) -> None:
         groups: dict[tuple[str, datetime], list[dict[str, Any]]] = {}
@@ -465,19 +479,25 @@ class _Reader:
             buys = [leg for leg in legs if leg["action"] == "buy"]
             if len(sells) != 1 or len(buys) != 1:
                 for leg in legs:
-                    self.skip(leg["page"], f"rozdelenie akcií {leg['isin']} nemá druhú nohu")
+                    self.skip(leg["page"], say(
+                        f"rozdelenie akcií {leg['isin']} nemá druhú nohu",
+                        f"the stock split {leg['isin']} has no second leg"))
                 continue
             old, new = sells[0], buys[0]
             if old["quantity"] <= 0 or new["quantity"] <= 0:
                 for leg in legs:
-                    self.skip(leg["page"], f"rozdelenie akcií {leg['isin']} má nulové množstvo")
+                    self.skip(leg["page"], say(
+                        f"rozdelenie akcií {leg['isin']} má nulové množstvo",
+                        f"the stock split {leg['isin']} has zero quantity"))
                 continue
             ratio = new["quantity"] / old["quantity"]
             before, after = old["quantity"] * old["price"], new["quantity"] * new["price"]
             tolerance = max(old["value"], new["value"], Decimal("1")) * Decimal("0.01")
             if ratio <= 0 or abs(before - after) > tolerance or abs(old["value"] - new["value"]) > tolerance:
                 for leg in legs:
-                    self.skip(leg["page"], f"rozdelenie akcií {leg['isin']} nesedí v hodnote")
+                    self.skip(leg["page"], say(
+                        f"rozdelenie akcií {leg['isin']} nesedí v hodnote",
+                        f"the values of the stock split {leg['isin']} do not match"))
                 continue
             self.statement.add(
                 "split",
@@ -497,7 +517,7 @@ class _Reader:
             _number(_field(tokens, 402, 450))
             dt = DIV_RANGE.search(_raw(_field(tokens, 445, 530)))
             if not dt:
-                raise ImportFailure("chýba dátum výplaty dividendy")
+                raise ImportFailure(say("chýba dátum výplaty dividendy", "the dividend payment date is missing"))
             day, month, year, hour, minute = dt.groups()
             per_text = _field(tokens, 520, 578)
             gross, currency = _amount(_field(tokens, 575, 638))
@@ -510,12 +530,13 @@ class _Reader:
                 if wht_value > 0:
                     if wht_currency != currency:
                         raise ImportFailure(
-                            f"mena zrážky {wht_currency} a dividendy {currency} nesedia"
+                            say(f"mena zrážky {wht_currency} a dividendy {currency} nesedia",
+                                f"the tax currency {wht_currency} and the dividend currency {currency} differ")
                         )
                     tax = money(wht_value, currency)
             country = COUNTRY_CODES.get(country_text)
             if country is None:
-                country = isin[:2]
+                country = "" if isin[:2] in ("XS", "EU") else isin[:2]
                 self.source_warning = True
             self.statement.add(
                 "dividend",
@@ -530,7 +551,7 @@ class _Reader:
                 country=country,
             )
         except (ImportFailure, ValueError) as error:
-            self.skip(page, f"dividenda: {error}")
+            self.skip(page, say(f"dividenda: {error}", f"dividend: {error}"))
 
     # ------------------------------------------------------------------ cash
     def _cash(self, page: int, date: str, clock: str, body: str, amount_text: str) -> None:
@@ -538,12 +559,15 @@ class _Reader:
         if not _compact(body):
             return
         if kind == "other":
-            self.skip(page, f"neznáma hotovostná transakcia {_clean(body)!r} {_clean(amount_text)!r}")
+            self.skip(page, say(
+                f"neznáma hotovostná transakcia {_clean(body)!r} {_clean(amount_text)!r}",
+                f"unknown cash transaction {_clean(body)!r} {_clean(amount_text)!r}"))
             return
         try:
             amount, currency = _amount(amount_text)
         except ImportFailure as error:
-            self.skip(page, f"hotovostná transakcia {body!r}: {error}")
+            self.skip(page, say(
+                f"hotovostná transakcia {body!r}: {error}", f"cash transaction {body!r}: {error}"))
             return
         if kind == "interest_cash":
             self._event("interest", date, clock, amount=money(amount, currency),
@@ -552,8 +576,12 @@ class _Reader:
             if not self.warned_lending:
                 self.warned_lending = True
                 self.warn(
-                    "Úrok zo požičiavania akcií je evidovaný ako úrokový príjem § 7. "
-                    "Právny režim pôžičky cenných papierov si pred podaním over."
+                    say(
+                        "Úrok z požičiavania akcií je evidovaný ako úrokový príjem § 7. "
+                        "Právny režim pôžičky cenných papierov si pred podaním over.",
+                        "Share lending interest is recorded as interest income under § 7. "
+                        "Check the legal treatment of securities lending before filing.",
+                    )
                 )
             self._event("interest", date, clock, amount=money(amount, currency),
                         name="Úroková sadzba na úver")
@@ -561,8 +589,12 @@ class _Reader:
             if not self.warned_free:
                 self.warned_free = True
                 self.warn(
-                    "Akciové podiely zdarma (promo) sú hotovostný bonus brokera, nie príjem z predaja; "
-                    "over ich daňový režim."
+                    say(
+                        "Akciové podiely zdarma (promo) sú hotovostný bonus brokera, nie príjem z predaja; "
+                        "over ich daňový režim.",
+                        "Free shares (promotion) are a cash bonus from the broker, not sale income; "
+                        "check how they are taxed.",
+                    )
                 )
         # Vklady, výbery, kartové platby, cashback a poplatky daňovo nerozhodujú.
 
@@ -572,16 +604,20 @@ class _Reader:
         currency = _clean(_field(tokens, 130, 200))
         body = _field(tokens, 315, 700)
         if not re.fullmatch(r"[A-Z]{3}", currency):
-            self.skip(page, f"transakcia bez meny {_clean(amount_text)!r}")
+            self.skip(page, say(
+                f"transakcia bez meny {_clean(amount_text)!r}",
+                f"transaction without a currency {_clean(amount_text)!r}"))
             return
         try:
             number = _number(amount_text)
         except ImportFailure as error:
-            self.skip(page, f"transakcia: {error}")
+            self.skip(page, say(f"transakcia: {error}", f"transaction: {error}"))
             return
         kind = _classify_cash(body)
         if kind == "other":
-            self.skip(page, f"neznáma transakcia {_compact(body)[:60]!r} {_clean(amount_text)!r}")
+            self.skip(page, say(
+                f"neznáma transakcia {_compact(body)[:60]!r} {_clean(amount_text)!r}",
+                f"unknown transaction {_compact(body)[:60]!r} {_clean(amount_text)!r}"))
             return
         self._cash(page, f"{year}-{month}-{day}", clock, CANONICAL[kind],
                    f"{format(number, 'f')} {currency}")

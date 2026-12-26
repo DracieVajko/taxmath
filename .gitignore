@@ -13,9 +13,7 @@ __pycache__/
 .pytest_cache/
 
 # Local tool state
-.update-state.json
-.update-manifest.json
-.update-*.zip
+.taxmath-update/
 .desloppify/
 test-artifacts/
 scorecard.png

@@ -8,6 +8,7 @@
 //! skutočných súborov na disku, takže prepínač v UI ukazuje pravdu aj vtedy,
 //! keď položku používateľ vytvorí alebo zmaže mimo aplikácie.
 
+use crate::i18n::pick;
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -39,7 +40,7 @@ impl Default for Prefs {
 }
 
 /// Skutočný stav registrácie zistený na disku.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Status {
     pub exe: PathBuf,
     pub os_label: &'static str,
@@ -52,6 +53,8 @@ pub struct Status {
     pub autostart_entry: Option<PathBuf>,
     pub autostart_registered: bool,
     pub autostart_current: bool,
+    /// Windows: položka existuje, ale Správca úloh ju vypol.
+    pub autostart_blocked: bool,
     /// macOS: exe už beží vnútri `.app` balíka, Spotlight ho indexuje sám.
     pub inside_app_bundle: bool,
 }
@@ -67,7 +70,7 @@ struct Dirs {
 fn dirs_from_env() -> Dirs {
     let home = ["HOME", "USERPROFILE"]
         .iter()
-        .find_map(|key| std::env::var_os(key))
+        .find_map(std::env::var_os)
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."));
     if cfg!(target_os = "windows") {
@@ -87,6 +90,23 @@ fn dirs_from_env() -> Dirs {
             std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).unwrap_or_else(|| home.join(".config"));
         Dirs { home, config_root, data_root }
     }
+}
+
+/// Priečinok pre dáta aplikácie, ktoré nie sú súčasťou projektu: kurzy ECB, logy, nastavenia okna.
+pub fn data_dir() -> PathBuf {
+    dirs_from_env().data_root.join(if cfg!(target_os = "linux") { "taxmath" } else { "TaxMath" })
+}
+
+/// Pomocný program nesmie vo Windows prebliknúť čiernym oknom konzoly.
+pub(crate) fn hide_console(command: &mut std::process::Command) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    #[cfg(not(windows))]
+    let _ = command;
 }
 
 struct Paths {
@@ -163,7 +183,8 @@ fn load_prefs_at(path: &Path) -> Prefs {
 }
 
 pub fn save_prefs(prefs: &Prefs) -> Result<PathBuf, String> {
-    let path = prefs_path().ok_or("nepodařilo sa určiť priečinok nastavení")?;
+    let path = prefs_path()
+        .ok_or(pick("nepodarilo sa určiť priečinok nastavení", "the settings folder was not found"))?;
     save_prefs_at(prefs, &path)?;
     Ok(path)
 }
@@ -180,7 +201,9 @@ fn save_prefs_at(prefs: &Prefs, path: &Path) -> Result<(), String> {
 
 pub fn status() -> Status {
     let exe = current_exe();
-    status_for(&dirs_from_env(), &exe)
+    let mut status = status_for(&dirs_from_env(), &exe);
+    status.autostart_blocked = status.autostart_registered && disabled_in_task_manager();
+    status
 }
 
 pub fn current_exe() -> PathBuf {
@@ -195,7 +218,7 @@ fn status_for(dirs: &Dirs, exe: &Path) -> Status {
     } else if cfg!(target_os = "linux") {
         "Linux"
     } else {
-        "iný systém"
+        "?"
     };
     let Some(paths) = paths_for(dirs, exe) else {
         return Status {
@@ -208,6 +231,7 @@ fn status_for(dirs: &Dirs, exe: &Path) -> Status {
             autostart_entry: None,
             autostart_registered: false,
             autostart_current: false,
+            autostart_blocked: false,
             inside_app_bundle: false,
         };
     };
@@ -226,6 +250,7 @@ fn status_for(dirs: &Dirs, exe: &Path) -> Status {
         autostart_entry: Some(paths.autostart_entry),
         autostart_registered,
         autostart_current,
+        autostart_blocked: false,
         inside_app_bundle: paths.inside_app_bundle,
     }
 }
@@ -262,7 +287,8 @@ pub fn ensure_search_entry() -> Result<PathBuf, String> {
 }
 
 fn ensure_search_entry_for(dirs: &Dirs, exe: &Path) -> Result<PathBuf, String> {
-    let paths = paths_for(dirs, exe).ok_or("tento operačný systém sa nepodporuje")?;
+    let paths = paths_for(dirs, exe)
+        .ok_or(pick("tento operačný systém sa nepodporuje", "this operating system is not supported"))?;
     if cfg!(target_os = "windows") {
         let icon = install_windows_icon(dirs, exe);
         create_shortcut(exe, &paths.search_entry, &icon)?;
@@ -287,7 +313,8 @@ pub fn remove_search_entry() -> Result<usize, String> {
 }
 
 fn remove_search_entry_for(dirs: &Dirs, exe: &Path) -> Result<usize, String> {
-    let paths = paths_for(dirs, exe).ok_or("tento operačný systém sa nepodporuje")?;
+    let paths = paths_for(dirs, exe)
+        .ok_or(pick("tento operačný systém sa nepodporuje", "this operating system is not supported"))?;
     let mut removed = 0;
     if cfg!(target_os = "macos") {
         match &paths.generated_bundle {
@@ -297,9 +324,11 @@ fn remove_search_entry_for(dirs: &Dirs, exe: &Path) -> Result<usize, String> {
                 removed += 1;
             }
             _ => {
-                return Err(
-                    "Aplikácia beží z vlastného .app balíka; ten sa z vyhľadávania neodstraňuje.".into()
-                );
+                return Err(pick(
+                    "aplikácia beží z vlastného .app balíka; ten sa z vyhľadávania neodstraňuje",
+                    "the app runs from its own .app bundle, which stays in the search",
+                )
+                .into());
             }
         }
     } else if paths.search_entry.exists() {
@@ -314,11 +343,15 @@ fn remove_search_entry_for(dirs: &Dirs, exe: &Path) -> Result<usize, String> {
 // ── Spustenie pri prihlásení ────────────────────────────────────────────────
 
 pub fn set_autostart(enabled: bool) -> Result<PathBuf, String> {
+    if enabled {
+        clear_task_manager_flag();
+    }
     set_autostart_for(&dirs_from_env(), &current_exe(), enabled)
 }
 
 fn set_autostart_for(dirs: &Dirs, exe: &Path, enabled: bool) -> Result<PathBuf, String> {
-    let paths = paths_for(dirs, exe).ok_or("tento operačný systém sa nepodporuje")?;
+    let paths = paths_for(dirs, exe)
+        .ok_or(pick("tento operačný systém sa nepodporuje", "this operating system is not supported"))?;
     if cfg!(target_os = "windows") {
         if enabled {
             let icon = install_windows_icon(dirs, exe);
@@ -361,6 +394,52 @@ fn write_file(path: &Path, content: &str) -> Result<(), String> {
         std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
     }
     std::fs::write(path, content).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+// ── Príkazy bez okna ────────────────────────────────────────────────────────
+
+pub enum Command {
+    Status,
+    Install { start_at_login: bool },
+    Remove,
+}
+
+/// Spoločné pre okno aj príkazový riadok. Vracia text na vypísanie.
+pub fn run_command(command: Command) -> Result<String, String> {
+    let mut prefs = load_prefs();
+    match command {
+        Command::Status => {}
+        Command::Install { start_at_login } => {
+            ensure_search_entry()?;
+            prefs.show_in_search = true;
+            if start_at_login {
+                set_autostart(true)?;
+                prefs.start_at_login = true;
+            }
+            save_prefs(&prefs)?;
+        }
+        Command::Remove => {
+            remove_search_entry()?;
+            set_autostart(false)?;
+            prefs = Prefs { show_in_search: false, start_at_login: false };
+            save_prefs(&prefs)?;
+        }
+    }
+    let status = status();
+    let row = |label: &str, on: bool, path: &Option<PathBuf>| {
+        let path = path.as_ref().map(|p| p.display().to_string()).unwrap_or_else(|| "-".into());
+        format!("{label}: {} ({path})", if on { pick("áno", "yes") } else { pick("nie", "no") })
+    };
+    Ok([
+        format!("TaxMath: {}", status.exe.display()),
+        row(pick("Vyhľadávanie systému", "System search"), status.search_registered, &status.search_entry),
+        row(
+            pick("Spustenie pri prihlásení", "Start at sign-in"),
+            status.autostart_registered && !status.autostart_blocked,
+            &status.autostart_entry,
+        ),
+    ]
+    .join("\n"))
 }
 
 // ── Zladenie pri štarte ─────────────────────────────────────────────────────
@@ -422,30 +501,74 @@ fn create_shortcut(exe: &Path, lnk: &Path, icon: &Path) -> Result<(), String> {
         $s.Description=$env:TAXMATH_LNK_DESC; \
         $s.IconLocation=$env:TAXMATH_LNK_ICON; \
         $s.Save()";
-    let output = std::process::Command::new("powershell.exe")
-        .args([
-            "-NoProfile",
-            "-NonInteractive",
-            "-WindowStyle",
-            "Hidden",
-            "-ExecutionPolicy",
-            "Bypass",
-            "-Command",
-            script,
-        ])
+    let mut command = std::process::Command::new(system_program("WindowsPowerShell\\v1.0\\powershell.exe"));
+    hide_console(&mut command);
+    let output = command
+        .args(["-NoProfile", "-NonInteractive", "-Command", script])
         .env("TAXMATH_LNK_PATH", lnk)
         .env("TAXMATH_LNK_EXE", exe)
         .env("TAXMATH_LNK_DIR", working_dir)
         .env("TAXMATH_LNK_DESC", &description)
         .env("TAXMATH_LNK_ICON", &icon_value)
         .output()
-        .map_err(|e| format!("powershell.exe sa nespustil: {e}"))?;
+        .map_err(|e| format!("powershell.exe: {e}"))?;
     if !output.status.success() {
         let detail = String::from_utf8_lossy(&output.stderr).trim().to_string();
-        return Err(format!("vytvorenie zástupcu {} zlyhalo: {detail}", lnk.display()));
+        return Err(format!(
+            "{} {}: {detail}",
+            pick("nepodarilo sa vytvoriť", "could not create"),
+            lnk.display()
+        ));
     }
     Ok(())
 }
+
+/// Celá cesta do System32, aby sa nespustil program rovnakého mena z iného priečinka.
+#[cfg(target_os = "windows")]
+fn system_program(relative: &str) -> PathBuf {
+    let root = std::env::var_os("SystemRoot").map_or_else(|| PathBuf::from("C:\\Windows"), PathBuf::from);
+    root.join("System32").join(relative)
+}
+
+#[cfg(target_os = "windows")]
+const STARTUP_APPROVED: &str =
+    r"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder";
+
+/// Správca úloh vie spustenie vypnúť bez zmazania zástupcu; prepínač v aplikácii to má ukázať.
+#[cfg(target_os = "windows")]
+fn disabled_in_task_manager() -> bool {
+    let mut command = std::process::Command::new(system_program("reg.exe"));
+    hide_console(&mut command);
+    let output = command.args(["query", STARTUP_APPROVED, "/v", "TaxMath.lnk"]).output();
+    output.is_ok_and(|out| out.status.success() && startup_flag_is_off(&String::from_utf8_lossy(&out.stdout)))
+}
+
+#[cfg(not(target_os = "windows"))]
+fn disabled_in_task_manager() -> bool {
+    false
+}
+
+/// Prvý bajt hodnoty je párny pri zapnutej a nepárny pri vypnutej položke.
+#[cfg(any(target_os = "windows", test))]
+fn startup_flag_is_off(output: &str) -> bool {
+    output
+        .split_once("REG_BINARY")
+        .and_then(|(_, value)| u8::from_str_radix(value.trim().get(..2)?, 16).ok())
+        .is_some_and(|byte| byte % 2 == 1)
+}
+
+/// Zapnutie v aplikácii zruší vypnutie zo Správcu úloh (iba pre vlastnú položku).
+#[cfg(target_os = "windows")]
+fn clear_task_manager_flag() {
+    if disabled_in_task_manager() {
+        let mut command = std::process::Command::new(system_program("reg.exe"));
+        hide_console(&mut command);
+        let _ = command.args(["delete", STARTUP_APPROVED, "/v", "TaxMath.lnk", "/f"]).output();
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn clear_task_manager_flag() {}
 
 #[cfg(not(target_os = "windows"))]
 fn create_shortcut(_exe: &Path, _lnk: &Path, _icon: &Path) -> Result<(), String> {
@@ -707,6 +830,14 @@ mod tests {
         assert!(plist.contains("/Users/a&amp;b/&lt;x&gt;/TaxMath"));
         assert!(plist.contains("com.taxmath.app"));
         assert_eq!(shell_single_quote("a'b"), "'a'\\''b'");
+    }
+
+    #[test]
+    fn task_manager_switch_is_recognised() {
+        let row = |value: &str| format!("\r\nHKEY\r\n    TaxMath.lnk    REG_BINARY    {value}\r\n");
+        assert!(startup_flag_is_off(&row("030000001122334455667788")));
+        assert!(!startup_flag_is_off(&row("020000000000000000000000")));
+        assert!(!startup_flag_is_off(""));
     }
 
     #[test]

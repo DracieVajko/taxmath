@@ -1,635 +1,717 @@
-//! Vzhľad podľa schváleného návrhu: farby, typografia a opakované prvky.
+//! Spoločné prvky všetkých obrazoviek.
 
-use crate::lang::t;
+use crate::theme::{CONTROL_HEIGHT, CONTROL_RADIUS, GAP, RADIUS, bold, bold_font, colors, text};
+use crate::words::tr;
 use eframe::egui::{
-    self, Align, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Layout, Margin, Rect,
-    Response, RichText, Sense, Stroke, StrokeKind, TextStyle, Theme, Ui, UiBuilder, Vec2, pos2, vec2,
+    self, Align, Align2, Color32, CornerRadius, FontId, Layout, Margin, Pos2, Rect, Response, RichText,
+    Sense, Stroke, StrokeKind, Ui, UiBuilder, Vec2, WidgetInfo, WidgetType, pos2, vec2,
 };
-use std::sync::Arc;
 use taxmath_core::Decimal;
 
-// ------------------------------------------------------------------ farby
-static DARK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+// ------------------------------------------------------------------ text
 
-pub fn set_dark(dark: bool) {
-    DARK.store(dark, std::sync::atomic::Ordering::Relaxed);
-}
-
-pub fn dark() -> bool {
-    DARK.load(std::sync::atomic::Ordering::Relaxed)
+pub fn label(ui: &mut Ui, value: impl Into<RichText>) -> Response {
+    ui.add(egui::Label::new(value.into()).wrap().halign(Align::Min))
 }
 
-fn pick(light: [u8; 3], dark_value: [u8; 3]) -> Color32 {
-    let value = if dark() { dark_value } else { light };
-    Color32::from_rgb(value[0], value[1], value[2])
+pub fn heading(ui: &mut Ui, title: &str) {
+    label(ui, bold(title, 16.0));
 }
 
-pub fn surface() -> Color32 {
-    pick([0xff, 0xfd, 0xf8], [0x16, 0x1c, 0x18])
-}
-pub fn soft() -> Color32 {
-    pick([0xf6, 0xf3, 0xec], [0x1e, 0x26, 0x21])
-}
-pub fn ink() -> Color32 {
-    pick([0x1c, 0x28, 0x23], [0xe9, 0xee, 0xe9])
-}
-pub fn ink_soft() -> Color32 {
-    pick([0x3b, 0x48, 0x42], [0xc9, 0xd3, 0xcc])
-}
-pub fn muted() -> Color32 {
-    pick([0x68, 0x73, 0x6c], [0x9a, 0xa7, 0x9e])
-}
-pub fn line() -> Color32 {
-    pick([0xde, 0xd8, 0xcb], [0x33, 0x3d, 0x36])
-}
-pub fn line_strong() -> Color32 {
-    pick([0xc9, 0xc1, 0xb1], [0x4a, 0x56, 0x4d])
-}
-pub fn green() -> Color32 {
-    pick([0x1f, 0x6f, 0x55], [0x4f, 0xb6, 0x8c])
-}
-pub fn green_dark() -> Color32 {
-    pick([0x15, 0x4d, 0x3c], [0x8a, 0xd3, 0xb3])
-}
-pub fn green_soft() -> Color32 {
-    pick([0xe4, 0xf0, 0xe9], [0x22, 0x38, 0x2e])
-}
-pub fn green_border() -> Color32 {
-    pick([0xbf, 0xda, 0xcc], [0x2f, 0x5a, 0x47])
-}
-pub fn amber() -> Color32 {
-    pick([0x94, 0x62, 0x00], [0xe0, 0xb4, 0x5c])
-}
-pub fn amber_soft() -> Color32 {
-    pick([0xfb, 0xf1, 0xda], [0x3a, 0x2f, 0x1a])
-}
-pub fn amber_border() -> Color32 {
-    pick([0xec, 0xd9, 0xa9], [0x5b, 0x48, 0x23])
-}
-pub fn red() -> Color32 {
-    pick([0xa3, 0x39, 0x2d], [0xe0, 0x7b, 0x6f])
-}
-pub fn on_green() -> Color32 {
-    if dark() { Color32::from_rgb(0x10, 0x15, 0x12) } else { Color32::WHITE }
-}
-fn hairline() -> Color32 {
-    pick([0xe6, 0xe0, 0xd4], [0x2b, 0x34, 0x2e])
-}
-fn hover() -> Color32 {
-    pick([0xea, 0xe5, 0xda], [0x28, 0x31, 0x2b])
-}
-fn count_background() -> Color32 {
-    pick([0xe2, 0xdc, 0xcf], [0x2c, 0x36, 0x30])
+pub fn help(ui: &mut Ui, value: &str) {
+    label(ui, text(value, 12.5).color(colors().muted));
 }
 
-// ------------------------------------------------------------------ štýl
-const SERIF: &str = "Serif";
-
-fn serif_bytes() -> Option<Vec<u8>> {
-    const CANDIDATES: &[&str] = &[
-        "C:/Windows/Fonts/georgia.ttf",
-        "C:/Windows/Fonts/times.ttf",
-        "/System/Library/Fonts/Supplemental/Georgia.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
-    ];
-    CANDIDATES.iter().find_map(|path| std::fs::read(path).ok())
+pub fn field_label(ui: &mut Ui, value: &str) {
+    label(ui, bold(value, 13.0));
 }
 
-pub fn apply_style(ctx: &egui::Context) {
-    let mut fonts = FontDefinitions::default();
-    let mut serif_family = Vec::new();
-    if let Some(bytes) = serif_bytes() {
-        fonts.font_data.insert("serif".into(), Arc::new(FontData::from_owned(bytes)));
-        serif_family.push("serif".to_owned());
-    }
-    // Rodina musí existovať vždy, inak by RichText s neznámou rodinou nemal písmo.
-    serif_family.push("Ubuntu-Light".to_owned());
-    fonts.families.insert(FontFamily::Name(SERIF.into()), serif_family);
-    ctx.set_fonts(fonts);
-
-    ctx.all_styles_mut(|style| {
-        style.text_styles = [
-            (TextStyle::Heading, FontId::proportional(23.0)),
-            (TextStyle::Body, FontId::proportional(14.0)),
-            (TextStyle::Button, FontId::proportional(14.0)),
-            (TextStyle::Small, FontId::proportional(12.0)),
-            (TextStyle::Monospace, FontId::monospace(13.0)),
-        ]
-        .into();
-        style.spacing.item_spacing = [10.0, 8.0].into();
-        style.spacing.button_padding = [12.0, 6.0].into();
-        style.spacing.interact_size.y = 30.0;
-        style.spacing.scroll.bar_width = 6.0;
-        // Text sa v ovládacích prvkoch nevyberá; klik patrí tlačidlu, nie kurzoru.
-        style.interaction.selectable_labels = false;
-    });
-    apply_theme(ctx, false);
-}
-
-/// Prepne paletu aj základné farby egui. Volá sa pri zmene režimu.
-pub fn apply_theme(ctx: &egui::Context, is_dark: bool) {
-    set_dark(is_dark);
-    ctx.set_theme(if is_dark { Theme::Dark } else { Theme::Light });
-    for theme in [Theme::Light, Theme::Dark] {
-        ctx.style_mut_of(theme, |style| {
-            let visuals = &mut style.visuals;
-            visuals.panel_fill = surface();
-            visuals.window_fill = surface();
-            visuals.extreme_bg_color =
-                if is_dark { Color32::from_rgb(0x11, 0x17, 0x14) } else { Color32::WHITE };
-            visuals.override_text_color = Some(ink());
-            visuals.weak_text_color = Some(muted());
-            visuals.selection.bg_fill = green_soft();
-            visuals.selection.stroke = Stroke::new(1.0_f32, green_dark());
-            visuals.hyperlink_color = green_dark();
-            for widget in [
-                &mut visuals.widgets.inactive,
-                &mut visuals.widgets.hovered,
-                &mut visuals.widgets.active,
-                &mut visuals.widgets.open,
-            ] {
-                widget.corner_radius = CornerRadius::same(8);
-                widget.fg_stroke = Stroke::new(1.0_f32, ink());
-            }
-            visuals.widgets.inactive.weak_bg_fill = surface();
-            visuals.widgets.inactive.bg_fill = surface();
-            visuals.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, line_strong());
-            visuals.widgets.hovered.weak_bg_fill = if is_dark { soft() } else { Color32::WHITE };
-            visuals.widgets.hovered.bg_fill = if is_dark { soft() } else { Color32::WHITE };
-            visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, green());
-            visuals.widgets.active.weak_bg_fill = green_soft();
-            visuals.widgets.active.bg_fill = green_soft();
-            visuals.widgets.active.bg_stroke = Stroke::new(1.0_f32, green());
-            visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, line());
-            visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, ink());
-            visuals.window_stroke = Stroke::new(1.0_f32, line());
-            visuals.window_corner_radius = CornerRadius::same(12);
+/// Riadok „názov … hodnota“ s tenkou linkou.
+pub fn key_value(ui: &mut Ui, name: &str, value: &str) {
+    let row = ui.horizontal(|ui| {
+        ui.label(text(name, 13.5).color(colors().muted));
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            ui.add(egui::Label::new(bold(value, 13.5)).truncate());
         });
-    }
-}
-
-// ------------------------------------------------------------------ typografia
-pub fn serif_text(text: impl Into<String>, size: f32) -> RichText {
-    RichText::new(text).family(FontFamily::Name(SERIF.into())).size(size)
-}
-
-pub fn serif_font(size: f32) -> FontId {
-    FontId::new(size, FontFamily::Name(SERIF.into()))
-}
-
-pub fn page_title(ui: &mut Ui, title: &str, lead: &str) {
-    ui.label(serif_text(title, 27.0).strong());
-    ui.add_space(2.0);
-    ui.add(egui::Label::new(RichText::new(lead).size(13.0).color(muted())).wrap().halign(Align::Min));
-    ui.add_space(14.0);
-}
-
-pub fn section(ui: &mut Ui, title: &str, hint: &str) {
-    ui.add_space(18.0);
-    ui.horizontal(|ui| {
-        ui.label(RichText::new(title).size(15.0).strong());
-        ui.label(RichText::new(hint).size(12.0).color(muted()));
     });
-    ui.add_space(6.0);
+    let rect = row.response.rect;
+    ui.painter().hline(rect.x_range(), rect.bottom() + 1.0, Stroke::new(1.0_f32, colors().line));
 }
 
-// ------------------------------------------------------------------ prvky
+// ------------------------------------------------------------------ plochy
 
-/// Jednotná výška ovládacích prvkov, aby tlačidlá, polia aj prepínače sedeli.
-pub const CONTROL_HEIGHT: f32 = 30.0;
+fn card_frame(fill: Color32, border: Color32) -> egui::Frame {
+    egui::Frame::new()
+        .fill(fill)
+        .stroke(Stroke::new(1.0_f32, border))
+        .corner_radius(CornerRadius::same(RADIUS))
+        .inner_margin(Margin::same(18))
+}
+
+pub fn card<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
+    card_frame(colors().surface, colors().line)
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            add(ui)
+        })
+        .inner
+}
+
+pub fn titled_card<R>(ui: &mut Ui, title: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
+    card(ui, |ui| {
+        heading(ui, title);
+        ui.add_space(GAP / 2.0);
+        add(ui)
+    })
+}
+
+/// Dva stĺpce, v úzkom okne pod sebou. `add` sa zavolá pre stĺpec 0 a 1.
+pub fn two_columns(ui: &mut Ui, mut add: impl FnMut(&mut Ui, usize)) {
+    ui.spacing_mut().item_spacing.x = GAP * 2.0;
+    if ui.available_width() >= 680.0 {
+        ui.columns(2, |columns| {
+            for (index, column) in columns.iter_mut().enumerate() {
+                column.spacing_mut().item_spacing.x = GAP;
+                // `columns` inak roztiahne tlačidlá a zarovná text do bloku.
+                column.with_layout(Layout::top_down(Align::Min), |ui| add(ui, index));
+            }
+        });
+    } else {
+        ui.spacing_mut().item_spacing.x = GAP;
+        add(ui, 0);
+        ui.add_space(GAP);
+        add(ui, 1);
+    }
+    ui.spacing_mut().item_spacing.x = GAP;
+}
+
+// ------------------------------------------------------------------ stav
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Tone {
-    Ok,
+    Good,
     Warn,
-    Plain,
+    Bad,
+    Info,
 }
 
-pub fn chip(ui: &mut Ui, text: &str, tone: Tone) {
-    let (bg, fg, border) = match tone {
-        Tone::Ok => (green_soft(), green_dark(), green_border()),
-        Tone::Warn => (amber_soft(), amber(), amber_border()),
-        Tone::Plain => (surface(), muted(), line()),
-    };
-    egui::Frame::new()
-        .fill(bg)
-        .stroke(Stroke::new(1.0_f32, border))
-        .corner_radius(CornerRadius::same(255))
-        .inner_margin(Margin::symmetric(10, 4))
-        .show(ui, |ui| {
-            ui.horizontal(|ui| {
-                let (rect, _) = ui.allocate_exact_size(Vec2::splat(6.0), Sense::hover());
-                ui.painter().circle_filled(rect.center(), 3.0, fg);
-                ui.label(RichText::new(text).size(11.5).strong().color(fg));
-            });
-        });
-}
-
-pub fn chips(ui: &mut Ui, items: &[(&str, Tone)]) {
-    ui.horizontal_wrapped(|ui| {
-        for (text, tone) in items {
-            chip(ui, text, *tone);
-        }
-    });
-}
-
-pub fn card(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
-    egui::Frame::new()
-        .fill(surface())
-        .stroke(Stroke::new(1.0_f32, line()))
-        .corner_radius(CornerRadius::same(12))
-        .inner_margin(Margin::same(16))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            add(ui);
-        });
-}
-
-pub fn card_title(ui: &mut Ui, title: &str) {
-    ui.label(RichText::new(title).size(13.0).strong());
-    ui.add_space(1.0);
-}
-
-pub fn kv(ui: &mut Ui, label: &str, value: &str) {
-    ui.horizontal(|ui| {
-        ui.label(RichText::new(label).size(12.5));
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            ui.label(RichText::new(value).size(12.5).strong());
-        });
-    });
-    let rect = ui.min_rect();
-    ui.painter().hline(rect.x_range(), rect.bottom(), Stroke::new(1.0_f32, hairline()));
-}
-
-pub fn hint(ui: &mut Ui, text: &str) {
-    ui.add(egui::Label::new(RichText::new(text).size(11.0).color(muted())).wrap().halign(Align::Min));
-}
-
-pub fn button(ui: &mut Ui, text: &str, primary: bool) -> Response {
-    let (fill, stroke, color) = if primary {
-        (green(), Stroke::new(1.0_f32, green()), on_green())
-    } else {
-        (surface(), Stroke::new(1.0_f32, line_strong()), ink())
-    };
-    ui.add(
-        egui::Button::new(RichText::new(text).size(12.5).strong().color(color))
-            .fill(fill)
-            .stroke(stroke)
-            .corner_radius(8)
-            .min_size(vec2(0.0, CONTROL_HEIGHT)),
-    )
-    .on_hover_cursor(egui::CursorIcon::PointingHand)
-}
-
-/// Prepínač áno/nie s väčšou plochou na kliknutie než malý checkbox.
-pub fn toggle_pill(ui: &mut Ui, on: &mut bool) -> bool {
-    let label = if *on { t("Áno") } else { t("Nie") };
-    let (rect, response) = ui.allocate_exact_size(vec2(64.0, CONTROL_HEIGHT), Sense::click());
-    let hovered = response.hovered();
-    let (background, foreground, border) = if *on {
-        (green_soft(), green_dark(), green_border())
-    } else if hovered {
-        (soft(), ink(), line_strong())
-    } else {
-        (surface(), muted(), line())
-    };
-    ui.painter().rect_filled(rect, CornerRadius::same(7), background);
-    ui.painter().rect_stroke(rect, CornerRadius::same(7), Stroke::new(1.0_f32, border), StrokeKind::Inside);
-    ui.painter().text(
-        rect.center(),
-        egui::Align2::CENTER_CENTER,
-        label,
-        FontId::proportional(12.0),
-        foreground,
-    );
-    response.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Checkbox, true, *on, label));
-    if hovered {
-        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-    }
-    if response.clicked() || (response.has_focus() && keyboard_pressed(ui)) {
-        *on = !*on;
-        true
-    } else {
-        false
-    }
-}
-
-/// Ikona slnka/mesiaca pre prepnutie režimu.
-pub fn theme_button(ui: &mut Ui, is_dark: bool) -> bool {
-    let (rect, response) = ui.allocate_exact_size(vec2(34.0, CONTROL_HEIGHT), Sense::click());
-    let hovered = response.hovered();
-    let background = if hovered { soft() } else { surface() };
-    ui.painter().rect_filled(rect, CornerRadius::same(8), background);
-    ui.painter().rect_stroke(
-        rect,
-        CornerRadius::same(8),
-        Stroke::new(1.0_f32, if hovered { green() } else { line_strong() }),
-        StrokeKind::Inside,
-    );
-    let center = rect.center();
-    if is_dark {
-        // Mesiac: kruh s prekrytím vo farbe podkladu.
-        ui.painter().circle_filled(center, 6.0, ink());
-        ui.painter().circle_filled(center + vec2(3.2, -2.2), 5.6, background);
-    } else {
-        ui.painter().circle_stroke(center, 4.0, Stroke::new(1.4_f32, ink()));
-        for angle in [0.0_f32, 45.0, 90.0, 135.0, 180.0, 225.0, 270.0, 315.0] {
-            let direction = vec2(angle.to_radians().cos(), angle.to_radians().sin());
-            ui.painter().line_segment(
-                [center + direction * 5.8, center + direction * 7.8],
-                Stroke::new(1.4_f32, ink()),
-            );
+impl Tone {
+    pub fn colors(self) -> (Color32, Color32) {
+        let c = colors();
+        match self {
+            Self::Good => (c.good, c.good_soft),
+            Self::Warn => (c.warn, c.warn_soft),
+            Self::Bad => (c.bad, c.bad_soft),
+            Self::Info => (c.muted, c.soft),
         }
     }
-    response.widget_info(|| {
-        egui::WidgetInfo::labeled(
-            egui::WidgetType::Button,
-            true,
-            if is_dark { t("Svetlý režim") } else { t("Tmavý režim") },
-        )
+
+    fn icon(self) -> Icon {
+        match self {
+            Self::Good => Icon::Check,
+            Self::Warn | Self::Bad => Icon::Alert,
+            Self::Info => Icon::Info,
+        }
+    }
+}
+
+pub fn chip(ui: &mut Ui, value: &str, tone: Tone) {
+    let (front, back) = tone.colors();
+    let galley = ui.painter().layout_no_wrap(value.to_owned(), bold_font(12.5), front);
+    let (rect, response) = ui.allocate_exact_size(galley.size() + vec2(20.0, 8.0), Sense::hover());
+    response.widget_info(|| WidgetInfo::labeled(WidgetType::Label, true, value));
+    ui.painter().rect_filled(rect, CornerRadius::same(255), back);
+    ui.painter().galley(rect.center() - galley.size() / 2.0, galley, front);
+}
+
+/// Text vľavo a prvky v pevnej šírke vpravo.
+pub fn split_row(
+    ui: &mut Ui,
+    right_width: f32,
+    layout: Layout,
+    left: impl FnOnce(&mut Ui),
+    right: impl FnOnce(&mut Ui),
+) {
+    ui.horizontal_top(|ui| {
+        let width = ui.available_width() - right_width - GAP;
+        ui.allocate_ui_with_layout(vec2(width, 0.0), Layout::top_down(Align::Min), |ui| {
+            ui.set_width(width);
+            ui.spacing_mut().item_spacing.y = 2.0;
+            left(ui);
+        });
+        ui.allocate_ui_with_layout(vec2(right_width, CONTROL_HEIGHT), layout, right);
     });
-    if hovered {
-        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-    }
-    response.clicked() || (response.has_focus() && keyboard_pressed(ui))
 }
 
-/// Výber roka ako tri väčšie prepínače.
-pub fn year_pill(ui: &mut Ui, year: i32, selected: bool) -> bool {
-    let (rect, response) = ui.allocate_exact_size(vec2(58.0, CONTROL_HEIGHT), Sense::click());
-    let hovered = response.hovered();
-    let (background, foreground, border) = if selected {
-        (green(), on_green(), green())
-    } else if hovered {
-        (soft(), ink(), line_strong())
-    } else {
-        (surface(), ink_soft(), line_strong())
-    };
-    ui.painter().rect_filled(rect, CornerRadius::same(7), background);
-    ui.painter().rect_stroke(rect, CornerRadius::same(7), Stroke::new(1.0_f32, border), StrokeKind::Inside);
-    ui.painter().text(
-        rect.center(),
-        egui::Align2::CENTER_CENTER,
-        year.to_string(),
-        FontId::proportional(12.5),
-        foreground,
-    );
-    response.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::RadioButton, true, selected, year));
-    if hovered {
-        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-    }
-    response.clicked() || (response.has_focus() && keyboard_pressed(ui))
-}
-
-fn keyboard_pressed(ui: &Ui) -> bool {
-    ui.input(|i| i.key_pressed(egui::Key::Enter) || i.key_pressed(egui::Key::Space))
-}
-
-/// Rámik so slabým okrajom pre zoznam problémov.
-pub fn notice(ui: &mut Ui, tone: Tone, badge: &str, title: &str, text: &str) {
-    let (badge_bg, badge_fg) = match tone {
-        Tone::Ok => (green_soft(), green_dark()),
-        Tone::Warn => (amber_soft(), amber()),
-        Tone::Plain => (soft(), muted()),
-    };
+/// Oznam s ikonou a nepovinným tlačidlom. Vracia, či naň používateľ klikol.
+pub fn banner(ui: &mut Ui, tone: Tone, title: &str, body: &str, action: Option<&str>) -> bool {
+    let (front, back) = tone.colors();
+    let mut clicked = false;
     egui::Frame::new()
-        .fill(surface())
-        .stroke(Stroke::new(1.0_f32, line()))
-        .corner_radius(CornerRadius::same(10))
-        .inner_margin(Margin::symmetric(12, 10))
+        .fill(back)
+        .corner_radius(CornerRadius::same(RADIUS))
+        .inner_margin(Margin::symmetric(14, 11))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
+            let beside = action.is_some() && ui.available_width() > 560.0;
             ui.horizontal_top(|ui| {
-                egui::Frame::new()
-                    .fill(badge_bg)
-                    .corner_radius(CornerRadius::same(5))
-                    .inner_margin(Margin::symmetric(6, 2))
-                    .show(ui, |ui| {
-                        ui.label(RichText::new(badge).size(10.0).strong().color(badge_fg));
-                    });
-                ui.vertical(|ui| {
-                    if !title.is_empty() {
-                        ui.label(RichText::new(title).size(12.0).strong());
-                    }
-                    ui.add(
-                        egui::Label::new(RichText::new(text).size(12.0).color(ink_soft()))
-                            .wrap()
-                            .halign(Align::Min),
-                    );
-                });
-            });
-        });
-}
-
-// ------------------------------------------------------------------ ikony
-#[derive(Clone, Copy)]
-pub enum Icon {
-    Result,
-    Statements,
-    Instruments,
-    Settings,
-    Assistant,
-    Filing,
-}
-
-fn paint_icon(ui: &mut Ui, icon: Icon, color: Color32) {
-    let (rect, _) = ui.allocate_exact_size(Vec2::splat(16.0), Sense::hover());
-    let p = ui.painter();
-    let stroke = Stroke::new(1.6_f32, color);
-    let r = rect.shrink(1.5);
-    match icon {
-        Icon::Result => {
-            for (index, height) in [5.0, 9.0, 6.5, 12.0].into_iter().enumerate() {
-                let x = r.left() + 1.5 + index as f32 * 3.4;
-                p.line_segment([pos2(x, r.bottom()), pos2(x, r.bottom() - height)], stroke);
-            }
-        }
-        Icon::Statements => {
-            let paper = Rect::from_min_size(r.min + vec2(2.5, 0.5), vec2(9.0, 12.5));
-            p.rect_stroke(paper, CornerRadius::same(2), stroke, StrokeKind::Inside);
-            for y in [3.5, 6.5, 9.5] {
-                p.line_segment(
-                    [pos2(paper.left() + 2.0, paper.top() + y), pos2(paper.right() - 2.0, paper.top() + y)],
-                    Stroke::new(1.2_f32, color),
+                let (rect, _) = ui.allocate_exact_size(vec2(18.0, 20.0), Sense::hover());
+                paint_icon(ui.painter(), tone.icon(), rect, front);
+                let reserve = if beside { 210.0 } else { 0.0 };
+                ui.allocate_ui_with_layout(
+                    vec2(ui.available_width() - reserve, 0.0),
+                    Layout::top_down(Align::Min),
+                    |ui| {
+                        ui.spacing_mut().item_spacing.y = 2.0;
+                        if !title.is_empty() {
+                            label(ui, bold(title, 14.0));
+                        }
+                        if !body.is_empty() {
+                            label(ui, text(body, 13.0));
+                        }
+                        if let Some(action) = action.filter(|_| !beside) {
+                            ui.add_space(GAP / 2.0);
+                            clicked = button(ui, action, Kind::Secondary).clicked();
+                        }
+                    },
                 );
-            }
-        }
-        Icon::Instruments => {
-            for y in [3.5, 8.0, 12.5] {
-                p.line_segment([pos2(r.left(), r.top() + y), pos2(r.right(), r.top() + y)], stroke);
-            }
-            p.circle_filled(pos2(r.left() + 10.0, r.top() + 3.5), 1.8, color);
-            p.circle_filled(pos2(r.left() + 5.0, r.top() + 8.0), 1.8, color);
-            p.circle_filled(pos2(r.left() + 9.0, r.top() + 12.5), 1.8, color);
-        }
-        Icon::Settings => {
-            for (y, knob) in [(4.0, 10.0), (8.0, 5.0), (12.0, 8.5)] {
-                p.line_segment([pos2(r.left(), r.top() + y), pos2(r.right(), r.top() + y)], stroke);
-                p.circle_filled(pos2(r.left() + knob, r.top() + y), 2.0, color);
-            }
-        }
-        Icon::Assistant => {
-            let bubble = Rect::from_min_size(r.min + vec2(0.5, 1.0), vec2(14.0, 10.5));
-            p.rect_stroke(bubble, CornerRadius::same(4), stroke, StrokeKind::Inside);
-            let tail = vec![
-                pos2(bubble.left() + 3.5, bubble.bottom() - 0.5),
-                pos2(bubble.left() + 3.5, bubble.bottom() + 3.0),
-                pos2(bubble.left() + 8.0, bubble.bottom() - 0.5),
-            ];
-            p.add(egui::Shape::convex_polygon(tail, Color32::TRANSPARENT, stroke));
-            for (index, width) in [6.0_f32, 4.0].into_iter().enumerate() {
-                let y = bubble.top() + 3.5 + index as f32 * 3.0;
-                p.line_segment(
-                    [pos2(bubble.left() + 3.0, y), pos2(bubble.left() + 3.0 + width, y)],
-                    Stroke::new(1.2_f32, color),
-                );
-            }
-        }
-        Icon::Filing => {
-            let paper = Rect::from_min_size(r.min + vec2(2.0, 0.5), vec2(10.0, 12.5));
-            p.rect_stroke(paper, CornerRadius::same(2), stroke, StrokeKind::Inside);
-            for (index, width) in [5.0, 5.0, 3.0].into_iter().enumerate() {
-                let y = paper.top() + 3.5 + index as f32 * 3.0;
-                p.line_segment([pos2(paper.left() + 2.0, y), pos2(paper.left() + 2.0 + width, y)], stroke);
-            }
-        }
-    }
-}
-
-pub fn nav_item(ui: &mut Ui, label: &str, icon: Icon, count: Option<usize>, selected: bool) -> bool {
-    let width = ui.available_width();
-    let (rect, response) = ui.allocate_exact_size(vec2(width, 34.0), Sense::click());
-    let hovered = response.hovered();
-    let background = if selected {
-        green()
-    } else if hovered {
-        hover()
-    } else {
-        Color32::TRANSPARENT
-    };
-    ui.painter().rect_filled(rect, CornerRadius::same(9), background);
-    let foreground = if selected { on_green() } else { ink_soft() };
-    let inner = rect.shrink2(vec2(11.0, 0.0));
-    let mut child =
-        ui.new_child(UiBuilder::new().max_rect(inner).layout(Layout::left_to_right(Align::Center)));
-    paint_icon(&mut child, icon, foreground);
-    child.add_space(2.0);
-    child.label(RichText::new(label).size(14.0).strong().color(foreground));
-    if let Some(count) = count {
-        child.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            let (bg, fg) = if selected {
-                (Color32::from_white_alpha(46), on_green())
-            } else {
-                (count_background(), muted())
-            };
-            egui::Frame::new()
-                .fill(bg)
-                .corner_radius(CornerRadius::same(255))
-                .inner_margin(Margin::symmetric(7, 1))
-                .show(ui, |ui| {
-                    ui.label(RichText::new(count.to_string()).size(11.0).strong().color(fg));
-                });
-        });
-    }
-    if hovered {
-        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-    }
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, label));
-    if response.has_focus() && keyboard_activated(ui) {
-        return true;
-    }
-    response.clicked()
-}
-
-fn keyboard_activated(ui: &Ui) -> bool {
-    keyboard_pressed(ui)
-}
-
-/// Trojbunová karta s veľkými číslami a zvislými oddeľovačmi.
-pub fn hero(ui: &mut Ui, cells: [(&str, String, Color32, &str, f32); 3]) {
-    let response = egui::Frame::new()
-        .fill(surface())
-        .stroke(Stroke::new(1.0_f32, line()))
-        .corner_radius(CornerRadius::same(14))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.columns(3, |columns| {
-                for (column, (label, value, color, sub, size)) in columns.iter_mut().zip(cells) {
-                    egui::Frame::new().inner_margin(Margin::symmetric(20, 17)).show(column, |ui| {
-                        ui.label(RichText::new(label).size(12.0).color(muted()));
-                        ui.add_space(4.0);
-                        ui.label(serif_text(value, size).strong().color(color));
-                        ui.add_space(5.0);
-                        ui.add(
-                            egui::Label::new(RichText::new(sub).size(11.5).color(muted()))
-                                .wrap()
-                                .halign(Align::Min),
-                        );
+                if let Some(action) = action.filter(|_| beside) {
+                    ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                        clicked = button(ui, action, Kind::Secondary).clicked();
                     });
                 }
             });
-        })
-        .response;
-    let rect = response.rect;
-    for part in [1.0 / 3.0, 2.0 / 3.0] {
-        let x = rect.left() + rect.width() * part;
-        ui.painter().vline(x, rect.y_range().shrink(1.0), Stroke::new(1.0_f32, line()));
-    }
-}
-
-/// Prerušovaný rámik oblasti na vloženie súborov.
-pub fn dashed_box(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
-    let frame = egui::Frame::new()
-        .fill(Color32::from_rgb(0xfa, 0xf7, 0xf0))
-        .corner_radius(CornerRadius::same(12))
-        .inner_margin(Margin::symmetric(18, 16))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            add(ui);
         });
-    dashed_rect(ui, frame.response.rect, Stroke::new(1.5_f32, line_strong()));
+    clicked
 }
 
-fn dashed_rect(ui: &Ui, rect: Rect, stroke: Stroke) {
-    let dash = 7.0;
-    let gap = 5.0;
-    let radius = 12.0;
-    let edge = |from: egui::Pos2, to: egui::Pos2| {
-        let length = from.distance(to);
-        if length <= 0.0 {
-            return;
-        }
-        let direction = (to - from) / length;
-        let mut travelled = 0.0;
-        while travelled < length {
-            let end = (travelled + dash).min(length);
-            ui.painter().line_segment([from + direction * travelled, from + direction * end], stroke);
-            travelled += dash + gap;
-        }
+/// Prázdna obrazovka: čo tu bude a čo urobiť ako prvé.
+pub fn empty_state(ui: &mut Ui, icon: Icon, title: &str, body: &str, action: &str) -> bool {
+    card(ui, |ui| {
+        ui.add_space(GAP * 3.0);
+        let clicked = ui
+            .vertical_centered(|ui| {
+                let (rect, _) = ui.allocate_exact_size(Vec2::splat(52.0), Sense::hover());
+                ui.painter().circle_filled(rect.center(), 26.0, colors().accent_soft);
+                paint_icon(
+                    ui.painter(),
+                    icon,
+                    Rect::from_center_size(rect.center(), Vec2::splat(22.0)),
+                    colors().accent,
+                );
+                ui.add_space(GAP / 2.0);
+                ui.label(bold(title, 18.0));
+                ui.set_max_width(ui.available_width().min(460.0));
+                ui.add(egui::Label::new(text(body, 14.0).color(colors().muted)).wrap());
+                ui.add_space(GAP);
+                button(ui, action, Kind::Primary).clicked()
+            })
+            .inner;
+        ui.add_space(GAP * 3.0);
+        clicked
+    })
+}
+
+// ------------------------------------------------------------------ ovládanie
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    Primary,
+    Secondary,
+    Quiet,
+}
+
+pub fn button(ui: &mut Ui, value: &str, kind: Kind) -> Response {
+    button_enabled(ui, true, value, kind)
+}
+
+pub fn button_enabled(ui: &mut Ui, enabled: bool, value: &str, kind: Kind) -> Response {
+    let c = colors();
+    let (fill, border, front) = match kind {
+        Kind::Primary => (Some(c.accent), c.accent, c.on_accent),
+        Kind::Secondary => (None, c.line_strong, c.ink),
+        Kind::Quiet => (Some(Color32::TRANSPARENT), Color32::TRANSPARENT, c.accent),
     };
-    let r = rect.shrink(1.0);
-    let _inner = r.shrink(radius);
-    edge(pos2(r.left() + radius, r.top()), pos2(r.right() - radius, r.top()));
-    edge(pos2(r.left() + radius, r.bottom()), pos2(r.right() - radius, r.bottom()));
-    edge(pos2(r.left(), r.top() + radius), pos2(r.left(), r.bottom() - radius));
-    edge(pos2(r.right(), r.top() + radius), pos2(r.right(), r.bottom() - radius));
-    // Zaoblenie kreslíme plnou tenkou čiarou cez rohy.
+    let mut widget = egui::Button::new(bold(value, 13.5).color(front))
+        .corner_radius(CONTROL_RADIUS)
+        .min_size(vec2(0.0, CONTROL_HEIGHT));
+    if let Some(fill) = fill {
+        widget = widget.fill(fill).stroke(Stroke::new(1.0_f32, border));
+    }
+    let response = ui.add_enabled(enabled, widget).on_hover_cursor(egui::CursorIcon::PointingHand);
+    if enabled && kind == Kind::Primary && (response.hovered() || response.has_focus()) {
+        ui.painter().rect_stroke(
+            response.rect.expand(2.0),
+            CornerRadius::same(CONTROL_RADIUS + 2),
+            Stroke::new(1.5_f32, c.accent.gamma_multiply(0.45)),
+            StrokeKind::Inside,
+        );
+    }
+    response
+}
+
+/// Malé tlačidlo s ikonou; `name` číta čítač obrazovky a zobrazí sa pri podržaní myši.
+pub fn icon_button(ui: &mut Ui, icon: Icon, name: &str) -> Response {
+    let (rect, response) = ui.allocate_exact_size(Vec2::splat(CONTROL_HEIGHT), Sense::click());
+    response.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, name));
+    if response.hovered() || response.has_focus() {
+        ui.painter().rect_filled(rect, CornerRadius::same(CONTROL_RADIUS), colors().soft);
+    }
+    paint_icon(ui.painter(), icon, Rect::from_center_size(rect.center(), Vec2::splat(16.0)), colors().muted);
+    response.on_hover_text(name).on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+fn activated(ui: &Ui, response: &Response) -> bool {
+    response.clicked()
+        || (response.has_focus()
+            && ui.input(|i| i.key_pressed(egui::Key::Enter) || i.key_pressed(egui::Key::Space)))
+}
+
+/// Prepínač s popisom; kliknúť sa dá na celý riadok.
+pub fn switch(ui: &mut Ui, on: &mut bool, title: &str, description: &str) -> bool {
+    switch_enabled(ui, true, on, title, description)
+}
+
+pub fn switch_enabled(ui: &mut Ui, enabled: bool, on: &mut bool, title: &str, description: &str) -> bool {
+    let c = colors();
+    let width = ui.available_width();
+    let text_width = (width - 58.0).max(60.0);
+    let front = if enabled { c.ink } else { c.muted };
+    let title_text = ui.painter().layout(title.to_owned(), FontId::proportional(14.0), front, text_width);
+    let help_text = (!description.is_empty()).then(|| {
+        ui.painter().layout(description.to_owned(), FontId::proportional(12.5), c.muted, text_width)
+    });
+    let height = title_text.size().y + help_text.as_ref().map_or(0.0, |g| g.size().y + 2.0);
+    let sense = if enabled { Sense::click() } else { Sense::hover() };
+    let (rect, response) = ui.allocate_exact_size(vec2(width, height.max(24.0) + 6.0), sense);
+    response.widget_info(|| WidgetInfo::selected(WidgetType::Checkbox, enabled, *on, title));
+
+    let title_height = title_text.size().y;
+    let top = rect.top() + 3.0;
+    ui.painter().galley(pos2(rect.left(), top), title_text, front);
+    if let Some(galley) = help_text {
+        ui.painter().galley(pos2(rect.left(), top + title_height + 2.0), galley, c.muted);
+    }
+    let track = Rect::from_min_size(pos2(rect.right() - 40.0, top - 1.0), vec2(40.0, 22.0));
+    let how_on = ui.ctx().animate_bool(response.id, *on);
+    let fill = c.line_strong.lerp_to_gamma(c.accent, how_on);
+    let strength = if enabled { 1.0 } else { 0.5 };
+    ui.painter().rect_filled(track, CornerRadius::same(11), fill.gamma_multiply(strength));
+    let knob = pos2(egui::lerp(track.left() + 11.0..=track.right() - 11.0, how_on), track.center().y);
+    ui.painter().circle_filled(knob, 8.0, c.surface);
+    if response.has_focus() {
+        focus_ring(ui, track.expand(3.0), 14);
+    }
+    let changed = enabled && activated(ui, &response);
+    if changed {
+        *on = !*on;
+    }
+    if enabled {
+        response.on_hover_cursor(egui::CursorIcon::PointingHand);
+    }
+    changed
+}
+
+fn focus_ring(ui: &Ui, rect: Rect, radius: u8) {
     ui.painter().rect_stroke(
-        r,
-        CornerRadius::same(12),
-        Stroke::new(1.0_f32, line_strong()),
+        rect,
+        CornerRadius::same(radius),
+        Stroke::new(1.5_f32, colors().accent),
         StrokeKind::Inside,
     );
 }
 
-/// Prijme `1 234,56` aj `1234.56`; záporné a nečíselné vstupy odmietne.
+/// Jedna z viacerých možností s vysvetlením.
+pub fn choice(ui: &mut Ui, selected: bool, title: &str, description: &str) -> bool {
+    let c = colors();
+    let width = ui.available_width();
+    let inner = (width - 52.0).max(60.0);
+    let title_text = ui.painter().layout(title.to_owned(), FontId::proportional(14.0), c.ink, inner);
+    let help_text = (!description.is_empty())
+        .then(|| ui.painter().layout(description.to_owned(), FontId::proportional(12.5), c.muted, inner));
+    let height = title_text.size().y + help_text.as_ref().map_or(0.0, |g| g.size().y + 2.0);
+    let (rect, response) = ui.allocate_exact_size(vec2(width, height + 18.0), Sense::click());
+    response.widget_info(|| WidgetInfo::selected(WidgetType::RadioButton, true, selected, title));
+    let how_on = ui.ctx().animate_bool(response.id, selected);
+    let border = if response.hovered() { c.muted } else { c.line };
+    let rest = if response.hovered() { c.soft } else { c.surface };
+    ui.painter().rect(
+        rect,
+        CornerRadius::same(CONTROL_RADIUS),
+        rest.lerp_to_gamma(c.accent_soft, how_on),
+        Stroke::new(1.0_f32, border.lerp_to_gamma(c.accent, how_on)),
+        StrokeKind::Inside,
+    );
+    let title_height = title_text.size().y;
+    let dot = pos2(rect.left() + 20.0, rect.top() + 9.0 + title_height / 2.0);
+    ui.painter().circle_stroke(dot, 7.0, Stroke::new(1.5_f32, c.line_strong.lerp_to_gamma(c.accent, how_on)));
+    ui.painter().circle_filled(dot, 4.0 * how_on, c.accent);
+    let start = pos2(rect.left() + 38.0, rect.top() + 9.0);
+    ui.painter().galley(start, title_text, c.ink);
+    if let Some(galley) = help_text {
+        ui.painter().galley(start + vec2(0.0, title_height + 2.0), galley, c.muted);
+    }
+    if response.has_focus() {
+        focus_ring(ui, rect.expand(2.0), CONTROL_RADIUS + 2);
+    }
+    let picked = activated(ui, &response) && !selected;
+    response.on_hover_cursor(egui::CursorIcon::PointingHand);
+    picked
+}
+
+/// Prepínanie medzi niekoľkými krátkymi možnosťami vedľa seba.
+pub fn segmented<T: PartialEq + Copy>(ui: &mut Ui, value: &mut T, options: &[(T, &str)]) -> bool {
+    let c = colors();
+    let mut changed = false;
+    let font = bold_font(13.0);
+    let widths: Vec<f32> = options
+        .iter()
+        .map(|(_, name)| ui.painter().layout_no_wrap((*name).to_owned(), font.clone(), c.ink).size().x + 28.0)
+        .collect();
+    let total: f32 = widths.iter().sum::<f32>() + 6.0;
+    // Keď sa možnosti nezmestia, rozdelia si šírku rovnomerne a text sa skráti.
+    let available = ui.available_width();
+    let shrink = if total > available { (available - 6.0) / (total - 6.0) } else { 1.0 };
+    let (outer, area) =
+        ui.allocate_exact_size(vec2(total.min(available), CONTROL_HEIGHT + 4.0), Sense::hover());
+    let outer_id = area.id;
+    ui.painter().rect_filled(outer, CornerRadius::same(CONTROL_RADIUS + 2), c.soft);
+    let mut x = outer.left() + 3.0;
+    for ((option, name), width) in options.iter().zip(widths) {
+        let rect =
+            Rect::from_min_size(pos2(x, outer.top() + 3.0), vec2(width * shrink, outer.height() - 6.0));
+        x += width * shrink;
+        let response = ui.interact(rect, outer_id.with(*name), Sense::click());
+        let selected = *value == *option;
+        response.widget_info(|| WidgetInfo::selected(WidgetType::RadioButton, true, selected, *name));
+        let how_on = ui.ctx().animate_bool(response.id, selected);
+        let radius = CornerRadius::same(CONTROL_RADIUS - 1);
+        ui.painter().rect(
+            rect,
+            radius,
+            c.surface.gamma_multiply(how_on),
+            Stroke::new(1.0_f32, c.line_strong.gamma_multiply(how_on)),
+            StrokeKind::Inside,
+        );
+        let front = if selected || response.hovered() { c.ink } else { c.muted };
+        let mut job = egui::text::LayoutJob::simple_singleline((*name).to_owned(), font.clone(), front);
+        job.wrap = egui::text::TextWrapping::truncate_at_width(rect.width() - 8.0);
+        let galley = ui.painter().layout_job(job);
+        ui.painter().galley(rect.center() - galley.size() / 2.0, galley, front);
+        if response.has_focus() {
+            focus_ring(ui, rect, CONTROL_RADIUS - 1);
+        }
+        if activated(ui, &response) && !selected {
+            *value = *option;
+            changed = true;
+        }
+        response.on_hover_cursor(egui::CursorIcon::PointingHand);
+    }
+    changed
+}
+
+pub fn combo<T: PartialEq + Copy>(
+    ui: &mut Ui,
+    id: impl std::hash::Hash,
+    width: f32,
+    value: &mut T,
+    options: &[(T, String)],
+) -> bool {
+    let before = *value;
+    let current = options.iter().find(|(option, _)| option == value).map_or("", |(_, name)| name.as_str());
+    egui::ComboBox::from_id_salt(id).selected_text(text(current, 13.5)).width(width).truncate().show_ui(
+        ui,
+        |ui| {
+            for (option, name) in options {
+                ui.selectable_value(value, *option, name);
+            }
+        },
+    );
+    *value != before
+}
+
+/// Pole na sumu v eurách. Neplatný text nezmení uloženú hodnotu a vysvetlí prečo.
+pub fn amount_field(ui: &mut Ui, title: &str, note: &str, buffer: &mut String, target: &mut Decimal) {
+    field_label(ui, title);
+    ui.horizontal(|ui| {
+        let edit = egui::TextEdit::singleline(buffer)
+            .desired_width((ui.available_width() - 40.0).min(220.0))
+            .margin(Margin::symmetric(10, 8))
+            .hint_text("0,00");
+        let response = ui.add(edit);
+        response.widget_info(|| WidgetInfo::labeled(WidgetType::TextEdit, true, title));
+        ui.label(text("€", 14.0).color(colors().muted));
+    });
+    match parse_amount(buffer) {
+        Some(value) => {
+            *target = value;
+            help(ui, note);
+        }
+        None => {
+            let message = tr("Zadaj sumu, napríklad 18 500,00", "Enter an amount, for example 18 500.00");
+            label(ui, text(message, 12.5).color(colors().bad));
+        }
+    }
+}
+
+/// Prijme `1 234,56`, `1.234,56` aj `1,234.56`; záporné a nejasné vstupy odmietne.
 pub fn parse_amount(input: &str) -> Option<Decimal> {
-    let cleaned: String =
-        input.chars().filter(|c| !c.is_whitespace() && *c != '€').collect::<String>().replace(',', ".");
+    let cleaned: String = input.chars().filter(|c| !c.is_whitespace() && *c != '€').collect();
     if cleaned.is_empty() {
         return Some(Decimal::ZERO);
     }
-    cleaned.parse().ok().filter(|value| *value >= Decimal::ZERO)
+    let decimal = cleaned.rfind([',', '.']);
+    let (whole, fraction) = match decimal {
+        Some(position) => (&cleaned[..position], &cleaned[position + 1..]),
+        None => (cleaned.as_str(), ""),
+    };
+    let grouped = whole.contains([',', '.']);
+    let valid_groups = whole.split([',', '.']).enumerate().all(|(index, part)| {
+        part.bytes().all(|b| b.is_ascii_digit())
+            && if index == 0 { !part.is_empty() } else { part.len() == 3 }
+    });
+    let same_mark = decimal.is_some_and(|p| whole.contains(&cleaned[p..=p]));
+    if !valid_groups
+        || (grouped && same_mark)
+        || fraction.len() > 2
+        || !fraction.bytes().all(|b| b.is_ascii_digit())
+    {
+        return None;
+    }
+    format!("{}.{}", whole.replace([',', '.'], ""), if fraction.is_empty() { "0" } else { fraction })
+        .parse()
+        .ok()
+        .filter(|value: &Decimal| *value < Decimal::from(1_000_000_000_000_i64))
+}
+
+/// Plocha na vloženie súborov. Zvýrazní sa, keď nad oknom držíš súbor.
+pub fn drop_zone(ui: &mut Ui, title: &str, body: &str, action: &str, compact: bool) -> bool {
+    let c = colors();
+    let hovering = ui.input(|i| !i.raw.hovered_files.is_empty());
+    let how_on = ui.ctx().animate_bool(ui.id().with("drop"), hovering);
+    let padding = if compact { 16 } else { 30 };
+    let frame = egui::Frame::new()
+        .fill(c.surface.lerp_to_gamma(c.accent_soft, how_on))
+        .corner_radius(CornerRadius::same(RADIUS))
+        .inner_margin(Margin::symmetric(20, padding))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.vertical_centered(|ui| {
+                if !compact {
+                    let (rect, _) = ui.allocate_exact_size(Vec2::splat(34.0), Sense::hover());
+                    paint_icon(ui.painter(), Icon::Import, rect, c.accent);
+                }
+                ui.label(bold(title, if compact { 14.5 } else { 19.0 }));
+                ui.add(egui::Label::new(text(body, 13.0).color(c.muted)).wrap());
+                ui.add_space(GAP / 2.0);
+                button(ui, action, if compact { Kind::Secondary } else { Kind::Primary }).clicked()
+            })
+            .inner
+        });
+    let edge = c.line_strong.lerp_to_gamma(c.accent, how_on);
+    let rect = frame.response.rect.shrink(1.0);
+    let path = dashed_outline(rect, f32::from(RADIUS));
+    ui.painter().extend(egui::Shape::dashed_line(&path, Stroke::new(1.5_f32, edge), 6.0, 5.0));
+    frame.inner
+}
+
+fn dashed_outline(rect: Rect, radius: f32) -> Vec<Pos2> {
+    let corners = [
+        (pos2(rect.right() - radius, rect.top() + radius), -90.0_f32),
+        (pos2(rect.right() - radius, rect.bottom() - radius), 0.0),
+        (pos2(rect.left() + radius, rect.bottom() - radius), 90.0),
+        (pos2(rect.left() + radius, rect.top() + radius), 180.0),
+    ];
+    let mut path = Vec::new();
+    for (center, start) in corners {
+        for step in 0..=6 {
+            let angle = (start + 15.0 * step as f32).to_radians();
+            path.push(center + radius * vec2(angle.cos(), angle.sin()));
+        }
+    }
+    path.push(path[0]);
+    path
+}
+
+// ------------------------------------------------------------------ navigácia
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum StepState {
+    Waiting,
+    Attention,
+    Done,
+}
+
+pub struct NavItem<'a> {
+    pub label: &'a str,
+    pub icon: Icon,
+    /// Číslo a stav kroku; pomocné obrazovky ho nemajú.
+    pub step: Option<(usize, StepState)>,
+    pub selected: bool,
+    /// Úzke okno: iba ikona, názov je v bubline.
+    pub narrow: bool,
+}
+
+pub fn nav_item(ui: &mut Ui, item: &NavItem<'_>) -> bool {
+    let c = colors();
+    let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 42.0), Sense::click());
+    let spoken = match item.step {
+        Some((number, StepState::Done)) => format!("{number}. {} – {}", item.label, tr("hotovo", "done")),
+        Some((number, StepState::Attention)) => {
+            format!("{number}. {} – {}", item.label, tr("treba skontrolovať", "needs attention"))
+        }
+        Some((number, StepState::Waiting)) => format!("{number}. {}", item.label),
+        None => item.label.to_owned(),
+    };
+    response.widget_info(|| WidgetInfo::selected(WidgetType::Button, true, item.selected, &spoken));
+    let how_on = ui.ctx().animate_bool(response.id, item.selected);
+    let rest = if response.hovered() { c.soft } else { Color32::TRANSPARENT };
+    let fill = if item.selected { rest.lerp_to_gamma(c.accent_soft, how_on) } else { rest };
+    ui.painter().rect_filled(rect, CornerRadius::same(9), fill);
+    let front = if item.selected { c.accent } else { c.ink };
+
+    let mark_center = if item.narrow { rect.center() } else { pos2(rect.left() + 22.0, rect.center().y) };
+    match item.step {
+        Some((number, state)) => {
+            let (fill, border, front) = match (state, item.selected) {
+                (StepState::Attention, _) => (c.warn_soft, c.warn, c.warn),
+                (StepState::Done, false) => (c.good_soft, c.good_soft, c.good),
+                (_, true) => (c.accent, c.accent, c.on_accent),
+                (StepState::Waiting, false) => (Color32::TRANSPARENT, c.line_strong, c.muted),
+            };
+            ui.painter().circle(mark_center, 12.0, fill, Stroke::new(1.0_f32, border));
+            let mark = Rect::from_center_size(mark_center, Vec2::splat(12.0));
+            match state {
+                StepState::Done => paint_icon(ui.painter(), Icon::Check, mark, front),
+                StepState::Attention => {
+                    ui.painter().text(mark_center, Align2::CENTER_CENTER, "!", bold_font(14.0), front);
+                }
+                StepState::Waiting => {
+                    ui.painter().text(mark_center, Align2::CENTER_CENTER, number, bold_font(12.5), front);
+                }
+            }
+        }
+        None => {
+            let place = Rect::from_center_size(mark_center, Vec2::splat(17.0));
+            paint_icon(ui.painter(), item.icon, place, if item.selected { c.accent } else { c.muted });
+        }
+    }
+    if !item.narrow {
+        let font = if item.selected { bold_font(14.0) } else { FontId::proportional(14.0) };
+        let place = pos2(rect.left() + 44.0, rect.center().y);
+        ui.painter().text(place, Align2::LEFT_CENTER, item.label, font, front);
+    }
+    if response.has_focus() {
+        focus_ring(ui, rect, 9);
+    }
+    let clicked = activated(ui, &response);
+    let response = response.on_hover_cursor(egui::CursorIcon::PointingHand);
+    if item.narrow {
+        response.on_hover_text(spoken);
+    }
+    clicked
+}
+
+// ------------------------------------------------------------------ ikony
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Icon {
+    Import,
+    Review,
+    Result,
+    Export,
+    Assistant,
+    Settings,
+    Check,
+    Alert,
+    Info,
+    Close,
+    Folder,
+    Down,
+    Minus,
+    Plus,
+}
+
+/// Ikony sa kreslia na mriežke 16 × 16, čiarou hrubou ako okolitý text.
+pub fn paint_icon(painter: &egui::Painter, icon: Icon, rect: Rect, color: Color32) {
+    let scale = rect.width().min(rect.height()) / 16.0;
+    let origin = rect.center() - Vec2::splat(8.0 * scale);
+    let at = |x: f32, y: f32| origin + vec2(x, y) * scale;
+    let stroke = Stroke::new((1.6 * scale).max(1.4), color);
+    let path = |points: &[(f32, f32)]| {
+        painter.add(egui::Shape::line(points.iter().map(|(x, y)| at(*x, *y)).collect(), stroke));
+    };
+    let dot = |x: f32, y: f32, radius: f32| {
+        painter.circle_filled(at(x, y), radius * scale, color);
+    };
+    match icon {
+        Icon::Import => {
+            path(&[(8.0, 1.5), (8.0, 10.0)]);
+            path(&[(4.5, 6.8), (8.0, 10.3), (11.5, 6.8)]);
+            path(&[(2.0, 10.5), (2.0, 14.0), (14.0, 14.0), (14.0, 10.5)]);
+        }
+        Icon::Export => {
+            path(&[(8.0, 10.5), (8.0, 2.0)]);
+            path(&[(4.5, 5.2), (8.0, 1.7), (11.5, 5.2)]);
+            path(&[(2.0, 10.5), (2.0, 14.0), (14.0, 14.0), (14.0, 10.5)]);
+        }
+        Icon::Review => {
+            path(&[(1.5, 4.0), (3.0, 5.5), (5.5, 2.5)]);
+            path(&[(1.5, 11.5), (3.0, 13.0), (5.5, 10.0)]);
+            path(&[(8.0, 4.2), (14.5, 4.2)]);
+            path(&[(8.0, 11.8), (14.5, 11.8)]);
+        }
+        Icon::Result => {
+            path(&[(2.5, 14.0), (2.5, 9.0)]);
+            path(&[(8.0, 14.0), (8.0, 2.5)]);
+            path(&[(13.5, 14.0), (13.5, 6.0)]);
+        }
+        Icon::Assistant => {
+            let bubble = Rect::from_min_max(at(1.5, 2.0), at(14.5, 11.5));
+            painter.rect_stroke(bubble, 3.0 * scale, stroke, StrokeKind::Middle);
+            path(&[(4.5, 11.5), (4.5, 14.5), (8.0, 11.5)]);
+            for x in [5.0, 8.0, 11.0] {
+                dot(x, 6.8, 0.9);
+            }
+        }
+        Icon::Settings => {
+            for (y, knob) in [(3.5, 10.5), (8.0, 5.0), (12.5, 9.0)] {
+                path(&[(1.5, y), (14.5, y)]);
+                dot(knob, y, 2.2);
+            }
+        }
+        Icon::Check => path(&[(2.5, 8.5), (6.3, 12.2), (13.5, 4.2)]),
+        Icon::Alert => {
+            path(&[(8.0, 1.8), (15.0, 14.0), (1.0, 14.0), (8.0, 1.8)]);
+            path(&[(8.0, 6.0), (8.0, 9.6)]);
+            dot(8.0, 11.8, 0.9);
+        }
+        Icon::Info => {
+            painter.circle_stroke(at(8.0, 8.0), 6.6 * scale, stroke);
+            path(&[(8.0, 7.4), (8.0, 11.4)]);
+            dot(8.0, 4.9, 0.95);
+        }
+        Icon::Close => {
+            path(&[(4.0, 4.0), (12.0, 12.0)]);
+            path(&[(12.0, 4.0), (4.0, 12.0)]);
+        }
+        Icon::Minus => path(&[(3.0, 8.0), (13.0, 8.0)]),
+        Icon::Plus => {
+            path(&[(3.0, 8.0), (13.0, 8.0)]);
+            path(&[(8.0, 3.0), (8.0, 13.0)]);
+        }
+        Icon::Folder => {
+            path(&[(1.5, 13.0), (1.5, 3.0), (6.2, 3.0), (7.8, 5.0), (14.5, 5.0), (14.5, 13.0), (1.5, 13.0)])
+        }
+        Icon::Down => path(&[(4.5, 6.5), (8.0, 10.0), (11.5, 6.5)]),
+    }
+}
+
+/// Potomok s presným obdĺžnikom, keď poradie prvkov nestačí na zarovnanie.
+pub fn place(ui: &mut Ui, rect: Rect, layout: Layout, add: impl FnOnce(&mut Ui)) {
+    let mut child = ui.new_child(UiBuilder::new().max_rect(rect).layout(layout));
+    child.set_clip_rect(rect.intersect(ui.clip_rect()));
+    add(&mut child);
 }
 
 #[cfg(test)]
@@ -638,9 +720,19 @@ mod tests {
 
     #[test]
     fn parses_what_people_type() {
-        assert_eq!(parse_amount("1 234,56"), Some("1234.56".parse().unwrap()));
-        assert_eq!(parse_amount(""), Some(Decimal::ZERO));
-        assert_eq!(parse_amount("-5"), None);
-        assert_eq!(parse_amount("1.234,56"), None);
+        for (input, expected) in [
+            ("1 234,56", "1234.56"),
+            ("1.234,56", "1234.56"),
+            ("1,234.56", "1234.56"),
+            ("18500", "18500"),
+            ("18500,", "18500"),
+            ("0,5 €", "0.5"),
+            ("", "0"),
+        ] {
+            assert_eq!(parse_amount(input), Some(expected.parse().unwrap()), "{input}");
+        }
+        for input in ["-5", "abc", "1.2.3", "1.234", "12,34,56", "1,23.45", ",5"] {
+            assert_eq!(parse_amount(input), None, "{input}");
+        }
     }
 }

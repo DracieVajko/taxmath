@@ -1,37 +1,45 @@
-//! Stav aplikácie a rozloženie okna. Vykresľovanie obrazoviek je vo `views`.
+//! Stav aplikácie: projekt, výpočet a nastavenia. Rozloženie okna je v `shell`.
 
-use crate::jobs::{Done, Jobs};
-use crate::lang::{t, tf};
-use crate::widgets::{self, Icon, Tone, line, muted, nav_item, notice, serif_text, soft, surface};
-use eframe::egui::{self, Align, Layout, Margin, RichText};
+use crate::jobs::{Done, Jobs, cached_rates};
+use crate::theme::Palette;
+use crate::widgets::Tone;
+use crate::words::{count, tr, trf};
+use eframe::egui;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use taxmath_core::fx::FxTable;
-use taxmath_core::model::Asset;
+use taxmath_core::fx::{FxMethod, FxTable};
+use taxmath_core::model::{Asset, EventKind, Money, Statement};
+use taxmath_core::prefs::{AppPrefs, Language, ThemeChoice};
 use taxmath_core::project::Project;
 use taxmath_core::rules::Rules;
-use taxmath_core::sk::{Report, calculate};
+use taxmath_core::sk::{Report, Severity, Topic, calculate};
+use taxmath_core::update::Release;
+use taxmath_core::{diag, integration, log_error, log_info, update};
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Tab {
-    Statements,
-    Instruments,
-    Settings,
-    Assistant,
+const DEMO_PROJECT: &[u8] = include_bytes!("../../../samples/DEMO-projekt.json");
+const DEMO_RATES: &[u8] = include_bytes!("../../../samples/DEMO-kurzy.csv");
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Page {
+    Import,
+    Check,
     Result,
-    Filing,
+    File,
+    Assistant,
+    Settings,
 }
 
-const TABS: [(Tab, &str, Icon); 6] = [
-    (Tab::Result, "Výsledok", Icon::Result),
-    (Tab::Statements, "Výpisy", Icon::Statements),
-    (Tab::Instruments, "Nástroje", Icon::Instruments),
-    (Tab::Settings, "Nastavenia", Icon::Settings),
-    (Tab::Assistant, "Asistent", Icon::Assistant),
-    (Tab::Filing, "Ako podať", Icon::Filing),
-];
+impl Page {
+    pub const STEPS: [Self; 4] = [Self::Import, Self::Check, Self::Result, Self::File];
+}
 
-/// Jedna správa v konverzácii s asistentom.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum CheckTab {
+    Issues,
+    Details,
+    Instruments,
+}
+
 pub struct ChatLine {
     pub from_user: bool,
     pub text: String,
@@ -43,200 +51,189 @@ pub struct Instrument {
     pub country: String,
 }
 
+/// Čo urobiť po tom, ako sa rozhodne o neuloženom projekte.
+#[derive(Clone, PartialEq, Eq)]
+pub enum Next {
+    Close,
+    Restart,
+    New,
+    Demo,
+    ChooseFile,
+    Open(PathBuf),
+}
+
+pub enum ToastAction {
+    PutBack(usize, Box<Statement>),
+    ShowFile(PathBuf),
+}
+
+pub struct Toast {
+    pub tone: Tone,
+    pub text: String,
+    pub action: Option<ToastAction>,
+    /// Čas prvého zobrazenia; `None`, kým sa ešte nekreslil.
+    pub since: Option<f64>,
+}
+
+pub enum UpdateState {
+    Unknown,
+    Current,
+    Available(Release),
+    Installed,
+    Failed(String),
+}
+
 pub struct App {
     pub project: Project,
     pub project_path: Option<PathBuf>,
+    pub demo: bool,
+    pub dirty: bool,
     pub fx: FxTable,
     pub report: Option<Report>,
     pub instruments: BTreeMap<String, Instrument>,
-    pub jobs: Jobs,
-    pub tab: Tab,
+    /// Výpisy obsahujú inú menu a načítané kurzy na ňu nestačia.
+    pub rates_missing: bool,
+    pub exported: bool,
+
+    pub page: Page,
+    pub check_tab: CheckTab,
+    pub page_since: Option<f64>,
     pub filter: String,
+    pub only_unclear: bool,
     pub other_base_text: String,
     pub other_income_text: String,
-    pub dirty: bool,
-    pub messages: Vec<(bool, String)>,
     pub chat: Vec<ChatLine>,
     pub chat_input: String,
-    pub chat_waiting: bool,
-    pub debug_hover: bool,
-    /// Kľúč asistenta držaný iba počas behu; nikdy sa neukladá do projektu.
+    /// Kľúč asistenta iba počas behu; nikdy sa neukladá.
     pub api_key: String,
-    /// Skutočný stav registrácie v systéme (vyhľadávanie/autostart), čítaný z disku.
-    pub integration_status: taxmath_core::integration::Status,
-    /// Voľby registrácie pre tento počítač; neukladajú sa do projektu.
-    pub integration_prefs: taxmath_core::integration::Prefs,
-    theme_applied: Option<bool>,
-    confirm_close: bool,
-    close_allowed: bool,
+    pub toasts: Vec<Toast>,
+    pub pending: Option<Next>,
+    pub close_allowed: bool,
+
+    pub jobs: Jobs,
+    pub prefs: AppPrefs,
+    pub integration_status: integration::Status,
+    pub update: UpdateState,
+    saved_prefs: AppPrefs,
+    applied_language: Option<Language>,
+    applied_scale: f32,
+    /// `false` v testoch: nič sa nečíta ani nezapisuje mimo pamäte.
+    persistent: bool,
 }
 
 impl App {
     pub fn new(path: Option<PathBuf>) -> Self {
-        let mut app = Self {
-            project: Project::default(),
-            project_path: None,
-            fx: FxTable::default(),
-            report: None,
-            instruments: BTreeMap::new(),
-            jobs: Jobs::default(),
-            tab: Tab::Result,
-            filter: String::new(),
-            other_base_text: String::new(),
-            other_income_text: String::new(),
-            dirty: false,
-            messages: Vec::new(),
-            chat: Vec::new(),
-            chat_input: String::new(),
-            chat_waiting: false,
-            debug_hover: false,
-            api_key: String::new(),
-            integration_status: taxmath_core::integration::status(),
-            integration_prefs: taxmath_core::integration::load_prefs(),
-            theme_applied: None,
-            confirm_close: false,
-            close_allowed: false,
-        };
-        // Release build: po presune exe obnoví ukazovatele naň. V debug
-        // builde sa registrácia necháva na ručné prepnutie v Nastaveniach,
-        // aby sa dev binárky nešírili do Start menu.
+        let mut app = Self::in_memory(AppPrefs::load(), integration::status());
+        app.persistent = true;
+        diag::set_level(diag::Level::parse(&app.prefs.log_level));
+        app.apply_language();
+        // Vývojové zostavenie sa do systému samo neregistruje.
         if !cfg!(debug_assertions) {
-            match taxmath_core::integration::reconcile_on_startup() {
-                Ok(notes) => {
-                    for note in notes {
-                        taxmath_core::log_info!("Systémová integrácia: {note}");
-                    }
-                }
-                Err(error) => taxmath_core::log_error!("Systémová integrácia: {error}"),
-            }
-            app.integration_status = taxmath_core::integration::status();
-            app.integration_prefs = taxmath_core::integration::load_prefs();
+            update::clean_up_after_update();
+            app.reconcile_integration();
         }
-        if let Some(path) = path {
-            app.open(&path);
-            app.tab = Tab::Result;
+        let last = app.prefs.recent.first().filter(|path| app.prefs.reopen_last && path.is_file()).cloned();
+        match path.or(last) {
+            Some(path) => app.open(&path),
+            None => app.use_cached_rates(),
         }
         app
     }
 
-    /// Znova načíta skutočný stav položiek zo systému (napr. po ručnom
-    /// zmazaní zástupcu v Start menu).
-    pub fn refresh_integration(&mut self) {
-        self.integration_prefs = taxmath_core::integration::load_prefs();
-        self.integration_status = taxmath_core::integration::status();
-    }
-
-    pub fn set_search_visible(&mut self, visible: bool) {
-        let result = if visible {
-            taxmath_core::integration::ensure_search_entry()
-        } else {
-            taxmath_core::integration::remove_search_entry()
-                .map(|_| self.integration_status.search_entry.clone().unwrap_or_default())
-        };
-        match result {
-            Ok(path) => {
-                self.integration_prefs.show_in_search = visible;
-                if let Err(error) = taxmath_core::integration::save_prefs(&self.integration_prefs) {
-                    taxmath_core::log_error!("Voľba vyhľadávania sa nezapísala: {error}");
-                }
-                taxmath_core::log_info!("Vyhľadávanie v systéme: {} ({})", visible, path.display());
-                self.refresh_integration();
-                if visible {
-                    self.ok(tf(
-                        "TaxMath nájdeš vo vyhľadávaní systému: {path}",
-                        &[("path", path.display().to_string())],
-                    ));
-                } else {
-                    self.ok(t("Položka vo vyhľadávaní systému bola odstránená"));
-                }
-            }
-            Err(error) => {
-                taxmath_core::log_error!("Vyhľadávanie v systéme: {error}");
-                self.refresh_integration();
-                self.fail(tf("Vyhľadávanie v systéme sa nepodarilo zmeniť: {error}", &[("error", error)]));
-            }
+    pub fn in_memory(prefs: AppPrefs, integration_status: integration::Status) -> Self {
+        Self {
+            project: Project::default(),
+            project_path: None,
+            demo: false,
+            dirty: false,
+            fx: FxTable::default(),
+            report: None,
+            instruments: BTreeMap::new(),
+            rates_missing: false,
+            exported: false,
+            page: Page::Import,
+            check_tab: CheckTab::Issues,
+            page_since: None,
+            filter: String::new(),
+            only_unclear: false,
+            other_base_text: String::new(),
+            other_income_text: String::new(),
+            chat: Vec::new(),
+            chat_input: String::new(),
+            api_key: String::new(),
+            toasts: Vec::new(),
+            pending: None,
+            close_allowed: false,
+            jobs: Jobs::default(),
+            saved_prefs: prefs.clone(),
+            prefs,
+            integration_status,
+            update: UpdateState::Unknown,
+            applied_language: None,
+            applied_scale: 1.0,
+            persistent: false,
         }
     }
 
-    pub fn set_start_at_login(&mut self, enabled: bool) {
-        match taxmath_core::integration::set_autostart(enabled) {
-            Ok(path) => {
-                self.integration_prefs.start_at_login = enabled;
-                if let Err(error) = taxmath_core::integration::save_prefs(&self.integration_prefs) {
-                    taxmath_core::log_error!("Voľba autostartu sa nezapísala: {error}");
-                }
-                taxmath_core::log_info!("Spustenie pri prihlásení: {} ({})", enabled, path.display());
-                self.refresh_integration();
-                if enabled {
-                    self.ok(tf(
-                        "TaxMath sa spustí pri prihlásení: {path}",
-                        &[("path", path.display().to_string())],
-                    ));
-                } else {
-                    self.ok(t("Spustenie pri prihlásení bolo vypnuté"));
-                }
-            }
-            Err(error) => {
-                taxmath_core::log_error!("Spustenie pri prihlásení: {error}");
-                self.refresh_integration();
-                self.fail(tf("Spustenie pri prihlásení sa nepodarilo zmeniť: {error}", &[("error", error)]));
-            }
-        }
-    }
-
-    /// Tlačidlo „Znova skontrolovať": zladí položky s uloženými voľbami
-    /// (obnoví chýbajúce/vypršané ukazovatele) a načítá čerstvý stav.
-    pub fn reconcile_integration(&mut self) {
-        match taxmath_core::integration::reconcile_on_startup() {
-            Ok(notes) => {
-                for note in notes {
-                    taxmath_core::log_info!("Systémová integrácia: {note}");
-                }
-            }
-            Err(error) => {
-                self.refresh_integration();
-                return self.fail(tf("Systémová integrácia sa nepodarila: {error}", &[("error", error)]));
-            }
-        }
-        self.refresh_integration();
-    }
+    // -------------------------------------------------------------- oznamy
 
     pub fn ok(&mut self, text: impl Into<String>) {
-        self.messages.push((true, text.into()));
+        self.toast(Tone::Good, text, None);
     }
 
     pub fn fail(&mut self, text: impl Into<String>) {
-        self.messages.push((false, text.into()));
+        let text = text.into();
+        log_error!("{text}");
+        self.toast(Tone::Bad, text, None);
     }
+
+    pub fn toast(&mut self, tone: Tone, text: impl Into<String>, action: Option<ToastAction>) {
+        self.toasts.push(Toast { tone, text: text.into(), action, since: None });
+    }
+
+    pub fn run_toast_action(&mut self, action: ToastAction) {
+        match action {
+            ToastAction::PutBack(position, statement) => {
+                let position = position.min(self.project.statements.len());
+                self.project.statements.insert(position, *statement);
+                self.changed();
+            }
+            ToastAction::ShowFile(path) => {
+                if let Some(dir) = path.parent() {
+                    open_in_system(dir.as_os_str());
+                }
+            }
+        }
+    }
+
+    // -------------------------------------------------------------- výpočet
 
     /// Volá sa po každej zmene vstupov.
     pub fn changed(&mut self) {
         self.dirty = true;
-        taxmath_core::diag::set_level(taxmath_core::diag::Level::parse(&self.project.settings.log_level));
+        self.exported = false;
         self.recalculate();
     }
 
-    fn recalculate(&mut self) {
+    pub fn recalculate(&mut self) {
         self.instruments.clear();
         for event in self.project.statements.iter().flat_map(|s| &s.events) {
             if let Some(asset) = event.asset().filter(|_| !event.instrument().is_empty()) {
-                let entry = self.instruments.entry(event.instrument().to_owned());
-                let instrument = entry.or_insert_with(|| Instrument {
-                    name: event.name.clone(),
-                    asset,
-                    country: event.isin.get(..2).unwrap_or_default().to_owned(),
-                });
+                let instrument =
+                    self.instruments.entry(event.instrument().to_owned()).or_insert_with(|| Instrument {
+                        name: event.name.clone(),
+                        asset,
+                        country: event.isin_country().unwrap_or_default().to_owned(),
+                    });
                 if !event.country.is_empty() {
                     instrument.country.clone_from(&event.country);
                 }
             }
         }
+        self.rates_missing = self.needs_rates();
         self.report = None;
-        if self.project.settings.residency != "SK" {
-            // Iné rezidencie nemajú pravidlá; radšej nič nepočítať než vrátiť nesprávne číslo.
-            return;
-        }
-        if self.project.statements.is_empty() {
+        // Iné rezidencie nemajú pravidlá; radšej nič nepočítať než ukázať nesprávne číslo.
+        if self.project.settings.residency != "SK" || self.project.statements.is_empty() {
             return;
         }
         match Rules::for_year(self.project.settings.year) {
@@ -248,62 +245,234 @@ impl App {
         }
     }
 
-    pub fn load_rates(&mut self, path: PathBuf) {
+    fn needs_rates(&self) -> bool {
+        let year = self.project.settings.year;
+        self.project
+            .statements
+            .iter()
+            .flat_map(|statement| &statement.events)
+            .filter(|event| chrono::Datelike::year(&event.time) <= year)
+            .any(|event| {
+                let date = event.time.date();
+                let missing = |money: &Money| self.fx.to_eur(money, date, FxMethod::Daily).is_err();
+                event.fees.iter().any(missing)
+                    || match &event.kind {
+                        EventKind::Buy { amount, .. } | EventKind::Sell { amount, .. } => missing(amount),
+                        EventKind::ClosedPosition { proceeds, .. } => missing(proceeds),
+                        EventKind::DerivativeResult { result } => missing(result),
+                        EventKind::Dividend { amount, .. } | EventKind::Interest { amount, .. } => {
+                            missing(amount)
+                        }
+                        EventKind::Split { .. } => false,
+                    }
+            })
+    }
+
+    pub fn issue_count(&self, severity: Severity) -> usize {
+        self.report.as_ref().map_or(0, |r| r.issues.iter().filter(|i| i.severity == severity).count())
+    }
+
+    pub fn go(&mut self, page: Page) {
+        if self.page != page {
+            self.page = page;
+            self.page_since = None;
+        }
+    }
+
+    pub fn go_to_topic(&mut self, topic: Topic) {
+        match topic {
+            Topic::Rates | Topic::Statements => self.go(Page::Import),
+            Topic::Instruments => {
+                self.check_tab = CheckTab::Instruments;
+                self.go(Page::Check);
+            }
+            Topic::Details => {
+                self.check_tab = CheckTab::Details;
+                self.go(Page::Check);
+            }
+            Topic::Filing => self.go(Page::File),
+        }
+    }
+
+    pub fn remove_statement(&mut self, position: usize) {
+        let statement = self.project.statements.remove(position);
+        let file = statement.source_file.clone();
+        self.toast(
+            Tone::Info,
+            trf!("Výpis {file} je odstránený z projektu", "{file} was removed from the project"),
+            Some(ToastAction::PutBack(position, Box::new(statement))),
+        );
+        self.changed();
+    }
+
+    // -------------------------------------------------------------- kurzy
+
+    pub fn load_rates(&mut self, path: PathBuf) -> bool {
         let table = std::fs::File::open(&path)
-            .map_err(|e| e.to_string())
-            .and_then(|file| FxTable::from_ecb_csv(file).map_err(|e| e.to_string()));
+            .map_err(|error| error.to_string())
+            .and_then(|file| FxTable::from_ecb_csv(file).map_err(|error| error.to_string()));
         match table {
             Ok(fx) => {
-                taxmath_core::log_info!("Kurzy načítané: {}", path.display());
                 self.fx = fx;
                 self.project.rates_file = Some(path);
                 self.changed();
+                true
             }
-            Err(error) => self.fail(tf("Kurzy sa nenačítali: {error}", &[("error", error.to_string())])),
+            Err(error) => {
+                self.fail(trf!("Kurzy sa nenačítali: {error}", "The rates were not loaded: {error}"));
+                false
+            }
         }
+    }
+
+    fn use_cached_rates(&mut self) {
+        let path = cached_rates();
+        if self.persistent && path.is_file() && self.load_rates(path) {
+            self.dirty = false;
+        }
+    }
+
+    // -------------------------------------------------------------- projekt
+
+    pub fn project_name(&self) -> String {
+        match (&self.project_path, self.demo) {
+            (Some(path), _) => path.file_stem().unwrap_or_default().to_string_lossy().into_owned(),
+            (None, true) => tr("Ukážka", "Demo").to_owned(),
+            (None, false) => tr("Nový projekt", "New project").to_owned(),
+        }
+    }
+
+    /// Pred zahodením neuložených zmien sa opýta.
+    pub fn request(&mut self, ctx: &egui::Context, next: Next) {
+        if self.dirty && !self.demo {
+            self.pending = Some(next);
+        } else {
+            self.proceed(ctx, next);
+        }
+    }
+
+    pub fn proceed(&mut self, ctx: &egui::Context, next: Next) {
+        self.pending = None;
+        match next {
+            Next::Close | Next::Restart => {
+                self.close_allowed = true;
+                if next == Next::Restart
+                    && let Err(error) = std::process::Command::new(integration::current_exe()).spawn()
+                {
+                    return self.fail(trf!(
+                        "Aplikáciu sa nepodarilo znova spustiť: {error}",
+                        "The app could not be restarted: {error}"
+                    ));
+                }
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+            Next::New => {
+                self.set_project(Project::default(), None);
+                self.use_cached_rates();
+            }
+            Next::Demo => self.open_demo(),
+            Next::ChooseFile => {
+                let dialog = rfd::FileDialog::new().add_filter(tr("Projekt", "Project"), &["json"]);
+                if let Some(path) = dialog.pick_file() {
+                    self.open(&path);
+                }
+            }
+            Next::Open(path) => self.open(&path),
+        }
+    }
+
+    fn set_project(&mut self, project: Project, path: Option<PathBuf>) {
+        let show = |value: taxmath_core::Decimal| {
+            if value.is_zero() { String::new() } else { value.normalize().to_string().replace('.', ",") }
+        };
+        self.other_base_text = show(project.settings.other_tax_base);
+        self.other_income_text = show(project.settings.other_gross_income);
+        self.project = project;
+        self.project_path = path;
+        self.demo = false;
+        self.fx = FxTable::default();
+        self.chat.clear();
+        self.filter.clear();
+        self.check_tab = CheckTab::Issues;
+        self.exported = false;
+        self.recalculate();
+        self.dirty = false;
+        self.go(Page::Import);
     }
 
     pub fn open(&mut self, path: &Path) {
         match Project::load(path) {
             Ok(project) => {
-                taxmath_core::log_info!("Projekt otvorený: {}", path.display());
-                taxmath_core::diag::set_level(taxmath_core::diag::Level::parse(&project.settings.log_level));
-                self.other_base_text = project.settings.other_tax_base.to_string();
-                self.other_income_text = project.settings.other_gross_income.to_string();
-                self.project = project;
-                self.fx = FxTable::default();
-                if let Some(rates) = self.project.rates_file.clone() {
-                    self.load_rates(rates);
+                log_info!("Projekt otvorený: {}", path.display());
+                let rates = project.rates_file.clone();
+                self.set_project(project, Some(path.to_owned()));
+                match rates {
+                    Some(rates) if rates.is_file() => {
+                        self.load_rates(rates);
+                    }
+                    _ => self.use_cached_rates(),
                 }
-                self.recalculate();
-                self.project_path = Some(path.to_owned());
                 self.dirty = false;
-                self.tab = Tab::Result;
+                self.prefs.remember_project(path);
+                if self.report.is_some() {
+                    self.go(Page::Result);
+                }
             }
-            Err(error) => self.fail(tf("Projekt sa neotvoril: {error}", &[("error", error.to_string())])),
+            Err(error) => {
+                self.prefs.recent.retain(|known| known != path);
+                self.fail(trf!("Projekt sa neotvoril: {error}", "The project was not opened: {error}"));
+            }
         }
     }
 
-    pub fn save(&mut self) -> bool {
-        let path = self.project_path.clone().or_else(|| {
+    pub fn open_demo(&mut self) {
+        let project = serde_json::from_slice::<Project>(DEMO_PROJECT).map_err(|e| e.to_string());
+        let rates = FxTable::from_ecb_csv(DEMO_RATES).map_err(|e| e.to_string());
+        match (project, rates) {
+            (Ok(mut project), Ok(rates)) => {
+                project.rates_file = None;
+                if taxmath_core::i18n::is_english() {
+                    // Poznámky vznikli pri importe po slovensky.
+                    project.statements.iter_mut().for_each(|statement| statement.warnings.clear());
+                }
+                self.set_project(project, None);
+                self.fx = rates;
+                self.demo = true;
+                self.recalculate();
+            }
+            (Err(error), _) | (_, Err(error)) => self.fail(error),
+        }
+    }
+
+    pub fn save(&mut self, choose: bool) -> bool {
+        let path = self.project_path.clone().filter(|_| !choose).or_else(|| {
             rfd::FileDialog::new()
-                .add_filter("Projekt", &["json"])
-                .set_file_name(format!("dane-{}.json", self.project.settings.year))
+                .add_filter(tr("Projekt", "Project"), &["json"])
+                .set_file_name(trf!("dane-{}.json", "tax-{}.json", self.project.settings.year))
                 .save_file()
         });
         let Some(path) = path else { return false };
         match self.project.save(&path) {
             Ok(()) => {
-                taxmath_core::log_info!("Projekt uložený: {}", path.display());
+                log_info!("Projekt uložený: {}", path.display());
+                self.prefs.remember_project(&path);
                 self.project_path = Some(path);
+                self.demo = false;
                 self.dirty = false;
+                self.ok(tr("Projekt je uložený", "The project is saved"));
                 true
             }
             Err(error) => {
-                taxmath_core::log_error!("Projekt sa neuložil: {error}");
-                self.fail(tf("Projekt sa neuložil: {error}", &[("error", error.to_string())]));
+                self.fail(trf!("Projekt sa neuložil: {error}", "The project was not saved: {error}"));
                 false
             }
+        }
+    }
+
+    pub fn choose_statements(&mut self, ctx: &egui::Context) {
+        let dialog = rfd::FileDialog::new().add_filter(tr("Výpisy", "Statements"), &["csv", "xlsx", "pdf"]);
+        for path in dialog.pick_files().unwrap_or_default() {
+            self.jobs.import(ctx, path);
         }
     }
 
@@ -313,388 +482,201 @@ impl App {
             Ok(json) => json,
             Err(error) => return self.fail(error.to_string()),
         };
-        let name = format!("danove-podklady-{}.xlsx", report.year);
-        let target = rfd::FileDialog::new().add_filter("Excel", &["xlsx"]).set_file_name(name).save_file();
-        if let Some(target) = target {
+        let name = trf!("danove-podklady-{}.xlsx", "tax-summary-{}.xlsx", report.year);
+        let dialog = rfd::FileDialog::new().add_filter("Excel", &["xlsx"]).set_file_name(name);
+        if let Some(target) = dialog.save_file() {
             self.jobs.export(ctx, json, target);
         }
     }
 
-    fn take_finished(&mut self) {
+    // -------------------------------------------------------------- systém
+
+    pub fn reconcile_integration(&mut self) {
+        match integration::reconcile_on_startup() {
+            Ok(notes) => notes.iter().for_each(|note| log_info!("Systémová integrácia: {note}")),
+            Err(error) => log_error!("Systémová integrácia: {error}"),
+        }
+        self.integration_status = integration::status();
+    }
+
+    pub fn set_search_visible(&mut self, visible: bool) {
+        let result = if visible {
+            integration::ensure_search_entry().map(|_| ())
+        } else {
+            integration::remove_search_entry().map(|_| ())
+        };
+        self.finish_integration(result, |prefs| prefs.show_in_search = visible);
+    }
+
+    pub fn set_start_at_login(&mut self, enabled: bool) {
+        let result = integration::set_autostart(enabled).map(|_| ());
+        self.finish_integration(result, |prefs| prefs.start_at_login = enabled);
+    }
+
+    fn finish_integration(
+        &mut self,
+        result: Result<(), String>,
+        update: impl FnOnce(&mut integration::Prefs),
+    ) {
+        let result = result.and_then(|()| {
+            let mut prefs = integration::load_prefs();
+            update(&mut prefs);
+            integration::save_prefs(&prefs).map(|_| ())
+        });
+        self.integration_status = integration::status();
+        match result {
+            Ok(()) => self.ok(tr("Nastavenie systému je zmenené", "The system setting was changed")),
+            Err(error) => self.fail(trf!(
+                "Nastavenie systému sa nepodarilo zmeniť: {error}",
+                "The system setting could not be changed: {error}"
+            )),
+        }
+    }
+
+    // -------------------------------------------------------------- každá snímka
+
+    fn apply_language(&mut self) {
+        if self.applied_language != Some(self.prefs.language) {
+            self.applied_language = Some(self.prefs.language);
+            taxmath_core::i18n::set_english(self.prefs.language.is_english());
+            self.recalculate();
+        }
+    }
+
+    pub fn apply_prefs(&mut self, ctx: &egui::Context) {
+        self.apply_language();
+        // Mierku môže zmeniť aj klávesová skratka egui (Ctrl a plus alebo mínus).
+        let current = ctx.zoom_factor();
+        if (current - self.applied_scale).abs() > 0.001 {
+            let range = taxmath_core::prefs::SCALE_RANGE;
+            self.prefs.scale = current.clamp(*range.start(), *range.end());
+        }
+        if (self.prefs.scale - current).abs() > 0.001 {
+            ctx.set_zoom_factor(self.prefs.scale);
+        }
+        self.applied_scale = self.prefs.scale;
+        let dark = match self.prefs.theme {
+            ThemeChoice::Light => false,
+            ThemeChoice::Dark => true,
+            ThemeChoice::System => ctx.system_theme() == Some(egui::Theme::Dark),
+        };
+        crate::theme::apply(ctx, Palette::new(dark, self.prefs.accent), self.prefs.reduced_motion);
+    }
+
+    pub fn store_prefs(&mut self, ctx: &egui::Context) {
+        if self.persistent && self.prefs != self.saved_prefs && !ctx.egui_is_using_pointer() {
+            if let Err(error) = self.prefs.save() {
+                log_error!("Nastavenia sa neuložili: {error}");
+            }
+            self.saved_prefs = self.prefs.clone();
+        }
+    }
+
+    pub fn remember_window(&mut self, ctx: &egui::Context) {
+        let zoom = ctx.zoom_factor();
+        let size = ctx.input(|i| {
+            let viewport = i.viewport();
+            let normal = viewport.maximized != Some(true) && viewport.minimized != Some(true);
+            viewport.inner_rect.filter(|_| normal).map(|rect| [rect.width() * zoom, rect.height() * zoom])
+        });
+        self.prefs.window = size.or(self.prefs.window);
+        self.store_prefs(ctx);
+    }
+
+    pub fn daily_update_check(&mut self, ctx: &egui::Context) {
+        let today = chrono::Local::now().date_naive();
+        if self.persistent && self.prefs.update_check_due(today) {
+            self.prefs.last_update_check = Some(today);
+            self.jobs.check_update(ctx, false);
+        }
+    }
+
+    pub fn take_finished(&mut self) {
         for done in self.jobs.finished() {
             match done {
-                Done::Imported { file, result: Ok(statement) } => {
-                    taxmath_core::log_info!(
-                        "Import {file}: {} záznamov, {} nevyriešených",
-                        statement.events.len(),
-                        statement.skipped.iter().filter(|item| item.important).count()
-                    );
-                    if self.project.statements.contains(&statement) {
-                        self.fail(tf("{file}: tento výpis už je načítaný", &[("file", file.clone())]));
-                        continue;
+                Done::Imported { file, result: Ok(statement) } => self.add_statement(&file, statement),
+                Done::Imported { file, result: Err(error) } => self.fail(format!("{file}: {error}")),
+                Done::Rates(Ok(path)) => {
+                    if self.load_rates(path) {
+                        self.ok(tr("Kurzy ECB sú stiahnuté", "The ECB rates are downloaded"));
                     }
-                    self.ok(tf(
-                        "{file}: {broker}, {count} záznamov",
-                        &[
-                            ("file", file.clone()),
-                            ("broker", statement.broker.clone()),
-                            ("count", statement.events.len().to_string()),
-                        ],
-                    ));
-                    self.project.statements.push(statement);
-                    self.changed();
                 }
-                Done::Imported { file, result: Err(error) } => {
-                    taxmath_core::log_error!("Import {file} zlyhal: {error}");
-                    self.fail(format!("{file}: {error}"));
+                Done::Rates(Err(error)) => {
+                    self.fail(trf!("Kurzy sa nestiahli: {error}", "The rates were not downloaded: {error}"));
                 }
-                Done::Rates(Ok(path)) => self.load_rates(path),
                 Done::Exported(Ok(path)) => {
-                    self.ok(tf("Uložené: {path}", &[("path", path.display().to_string())]))
+                    self.exported = true;
+                    let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+                    self.toast(
+                        Tone::Good,
+                        trf!("Podklady sú uložené: {name}", "The summary is saved: {name}"),
+                        Some(ToastAction::ShowFile(path)),
+                    );
                 }
-                Done::Chat(Ok(answer)) => {
-                    taxmath_core::log_info!("Asistent odpovedal ({} znakov)", answer.len());
-                    self.chat_waiting = false;
-                    self.chat.push(ChatLine { from_user: false, text: answer });
-                }
+                Done::Exported(Err(error)) => self.fail(error),
+                Done::Chat(Ok(answer)) => self.chat.push(ChatLine { from_user: false, text: answer }),
                 Done::Chat(Err(error)) => {
-                    taxmath_core::log_error!("Asistent zlyhal: {error}");
-                    self.chat_waiting = false;
-                    self.fail(format!("Asistent: {error}"));
+                    self.fail(trf!("Asistent neodpovedal: {error}", "The assistant did not answer: {error}"));
                 }
-                Done::Update(Ok(message)) => {
-                    taxmath_core::log_info!("Aktualizácia: {message}");
-                    self.ok(message);
-                }
-                Done::Update(Err(error)) => {
-                    taxmath_core::log_error!("Aktualizácia zlyhala: {error}");
-                    self.fail(format!("{}: {error}", t("Aktualizácia zlyhala")));
-                }
-                Done::Rates(Err(error)) | Done::Exported(Err(error)) => self.fail(error),
-            }
-        }
-    }
-
-    fn subtitle(&self) -> (&'static str, &'static str) {
-        match self.tab {
-            Tab::Result => (
-                t("Výsledok za rok"),
-                t(
-                    "Suma navyše k tomu, čo platíš z iných príjmov. Každé číslo sa dá rozbaliť až po jednotlivú transakciu.",
-                ),
-            ),
-            Tab::Statements => (
-                t("Výpisy z účtov"),
-                t(
-                    "Načítaj celú históriu účtu, nie iba jeden rok. Bez starších nákupov sa zisk nedá vypočítať.",
-                ),
-            ),
-            Tab::Instruments => (
-                t("Nástroje"),
-                t(
-                    "Druh papiera odhadujem z tickeru a ISIN. Skontroluj hlavne ETF, ETC a papiere mimo regulovaného trhu.",
-                ),
-            ),
-            Tab::Settings => (
-                t("Nastavenia výpočtu"),
-                t("Rok, rezidencia, stav daňovníka, odvody aj pripojenie asistenta na jednom mieste."),
-            ),
-            Tab::Assistant => (
-                t("Asistent"),
-                t("Pýtaj sa na svoje dane. Odpovedá z tvojich dokumentov a z vypočítaného výsledku."),
-            ),
-            Tab::Filing => {
-                (t("Ako podať priznanie"), t("Aplikácia pripraví čísla. Priznanie vypĺňaš a odosielaš ty."))
-            }
-        }
-    }
-
-    pub fn toggle_theme(&mut self, ctx: &egui::Context) {
-        self.project.settings.dark_mode = !self.project.settings.dark_mode;
-        widgets::apply_theme(ctx, self.project.settings.dark_mode);
-        self.theme_applied = Some(self.project.settings.dark_mode);
-        self.dirty = true;
-        ctx.request_repaint();
-    }
-
-    fn header(&mut self, ui: &mut egui::Ui) {
-        let (eyebrow, lead) = self.subtitle();
-        ui.horizontal_top(|ui| {
-            ui.vertical(|ui| {
-                ui.set_max_width(560.0);
-                let year = self.project.settings.year;
-                let eyebrow = if matches!(self.tab, Tab::Result) {
-                    format!("{eyebrow} {year}")
-                } else {
-                    eyebrow.to_owned()
-                };
-                ui.label(
-                    RichText::new(eyebrow.to_uppercase()).size(11.0).strong().color(crate::widgets::green()),
-                );
-                ui.add_space(3.0);
-                ui.label(serif_text(self.title(), 27.0).strong());
-                ui.add_space(4.0);
-                ui.add(
-                    egui::Label::new(RichText::new(lead).size(13.0).color(muted())).wrap().halign(Align::Min),
-                );
-            });
-            ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                let can_export = self.report.is_some() && !self.jobs.busy();
-                if ui
-                    .add_enabled(
-                        can_export,
-                        egui::Button::new(
-                            RichText::new(t("Uložiť do Excelu")).size(12.5).strong().color(if can_export {
-                                widgets::on_green()
-                            } else {
-                                muted()
-                            }),
-                        )
-                        .fill(if can_export { crate::widgets::green() } else { soft() })
-                        .stroke(egui::Stroke::new(
-                            1.0_f32,
-                            if can_export { crate::widgets::green() } else { line() },
-                        ))
-                        .corner_radius(8)
-                        .min_size(egui::vec2(0.0, 30.0)),
-                    )
-                    .clicked()
-                {
-                    self.export(ui.ctx());
-                }
-                if ui
-                    .add_enabled(self.dirty, egui::Button::new(t("Uložiť projekt")).corner_radius(8))
-                    .clicked()
-                {
-                    self.save();
-                }
-                if ui.button(t("Otvoriť projekt")).clicked()
-                    && (!self.dirty || self.save())
-                    && let Some(path) = rfd::FileDialog::new().add_filter("Projekt", &["json"]).pick_file()
-                {
-                    self.open(&path);
-                }
-                if ui
-                    .add_enabled(
-                        !self.jobs.busy(),
-                        egui::Button::new(
-                            RichText::new(format!("↻ {}", t("Aktualizovať z GitHubu"))).size(12.5),
-                        )
-                        .corner_radius(8),
-                    )
-                    .on_hover_text(t("Stiahne najnovšiu verziu z GitHubu a prepíše súbory aplikácie. Osobné dáta ostávajú nedotknuté."))
-                    .clicked()
-                {
-                    let root = std::env::current_dir().unwrap_or_default();
-                    self.jobs.update(ui.ctx(), root);
-                }
-                if widgets::theme_button(ui, self.project.settings.dark_mode) {
-                    self.toggle_theme(ui.ctx());
-                }
-            });
-        });
-        ui.add_space(14.0);
-        let rect = ui.available_rect_before_wrap();
-        ui.painter().hline(rect.x_range(), rect.top(), egui::Stroke::new(1.0_f32, line()));
-    }
-
-    fn title(&self) -> String {
-        match self.tab {
-            Tab::Result => format!("{} {}", t("Výsledok za rok"), self.project.settings.year),
-            Tab::Statements => t("Výpisy z účtov").to_owned(),
-            Tab::Instruments => t("Nástroje a ich zaradenie").to_owned(),
-            Tab::Settings => t("Nastavenia výpočtu").to_owned(),
-            Tab::Assistant => t("Asistent pre dane a investície").to_owned(),
-            Tab::Filing => t("Ako podať priznanie").to_owned(),
-        }
-    }
-
-    fn navigation(&mut self, ui: &mut egui::Ui) {
-        ui.set_min_height(ui.available_height());
-        ui.horizontal(|ui| {
-            let (rect, _) = ui.allocate_exact_size(egui::vec2(36.0, 36.0), egui::Sense::hover());
-            ui.painter().rect_filled(rect, 10.0, crate::widgets::green());
-            ui.painter().text(
-                rect.center(),
-                egui::Align2::CENTER_CENTER,
-                "D",
-                crate::widgets::serif_font(20.0),
-                eframe::egui::Color32::WHITE,
-            );
-            ui.vertical(|ui| {
-                ui.label(serif_text("TaxMath", 19.0).strong());
-                ui.label(
-                    RichText::new(format!(
-                        "{} {} · {}",
-                        t("Rok"),
-                        self.project.settings.year,
-                        t("daňový rezident SR")
-                    ))
-                    .size(11.5)
-                    .color(muted()),
-                );
-            });
-        });
-        ui.add_space(18.0);
-        for (tab, label, icon) in TABS {
-            let count = match tab {
-                Tab::Statements if !self.project.statements.is_empty() => Some(self.project.statements.len()),
-                Tab::Instruments if !self.instruments.is_empty() => Some(self.instruments.len()),
-                _ => None,
-            };
-            if nav_item(ui, t(label), icon, count, self.tab == tab) {
-                self.tab = tab;
-            }
-            ui.add_space(2.0);
-        }
-        ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
-            ui.add_space(8.0);
-            egui::Frame::new()
-                .fill(surface().gamma_multiply(0.65))
-                .stroke(egui::Stroke::new(1.0_f32, line()))
-                .corner_radius(11)
-                .inner_margin(Margin::symmetric(12, 11))
-                .show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.vertical(|ui| {
-                        ui.label(RichText::new(t("Experimentálny nástroj")).size(12.0).strong().color(crate::widgets::amber()));
-                        ui.add_space(2.0);
-                        ui.add(
-                            egui::Label::new(
-                                RichText::new(t("Experimentálny nástroj – nie je daňové poradenstvo. Plne overené sú zatiaľ iba pravidlá pre slovenskú rezidenciu; ostatné krajiny sú AI research odhady a môžu byť nesprávne."))
-                                    .size(10.5)
-                                    .color(muted()),
-                            )
-                            .wrap(),
-                        );
-                        ui.add_space(8.0);
-                        ui.label(RichText::new(t("Dáta zostávajú v tomto počítači")).size(12.0).strong());
-                        ui.add_space(2.0);
-                        ui.add(
-                            egui::Label::new(
-                                RichText::new(t(
-                                    "Projekt, výpisy a opravy sú v lokálnom súbore. Na internet sa \
-                                     aplikácia pripája iba pri stiahnutí kurzov ECB.",
-                                ))
-                                .size(11.5)
-                                .color(muted()),
-                            )
-                            .wrap(),
-                        );
-                    });
-                });
-            if self.jobs.busy() {
-                ui.add_space(6.0);
-                ui.horizontal(|ui| {
-                    ui.spinner();
-                    ui.label(RichText::new(t("Spracúvam")).size(12.0).color(muted()));
-                });
-            }
-        });
-    }
-
-    fn message_bar(&mut self, ui: &mut egui::Ui) {
-        if self.messages.is_empty() {
-            return;
-        }
-        for (good, text) in self.messages.iter().rev().take(3).rev() {
-            if *good {
-                notice(ui, Tone::Ok, "Hotovo", "", text);
-            } else {
-                notice(ui, Tone::Warn, t("Nepodarilo sa"), "", text);
-            }
-            ui.add_space(4.0);
-        }
-        if ui.small_button(t("Zavrieť správy")).clicked() {
-            self.messages.clear();
-        }
-        ui.add_space(8.0);
-    }
-
-    fn close_dialog(&mut self, ctx: &egui::Context) {
-        if ctx.input(|i| i.viewport().close_requested()) && self.dirty && !self.close_allowed {
-            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            self.confirm_close = true;
-        }
-        if !self.confirm_close {
-            return;
-        }
-        let mut close = false;
-        egui::Modal::new("close".into()).show(ctx, |ui| {
-            ui.label(RichText::new(t("Projekt nie je uložený")).strong().color(crate::widgets::amber()));
-            ui.label(t("Bez uloženia budeš musieť výpisy a opravy zadať znova."));
-            ui.horizontal(|ui| {
-                close = ui.button(t("Uložiť a zavrieť")).clicked() && self.save();
-                close |= ui.button(t("Zahodiť zmeny")).clicked();
-                if ui.button(t("Späť")).clicked() {
-                    self.confirm_close = false;
-                }
-            });
-        });
-        if close {
-            self.close_allowed = true;
-            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-        }
-    }
-}
-
-/// Bočné odsadenie tak, aby obsah bol v širokom okne vycentrovaný.
-fn side_padding(ui: &egui::Ui) -> i8 {
-    const CONTENT_MAX: f32 = 1020.0;
-    ((ui.available_width() - CONTENT_MAX) / 2.0).max(30.0) as i8
-}
-
-impl eframe::App for App {
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        let ctx = ui.ctx().clone();
-        #[cfg(debug_assertions)]
-        ctx.set_debug_on_hover(self.debug_hover);
-        crate::lang::set_lang(crate::lang::from_code(&self.project.settings.language));
-        widgets::set_dark(self.project.settings.dark_mode);
-        if self.theme_applied != Some(self.project.settings.dark_mode) {
-            widgets::apply_theme(&ctx, self.project.settings.dark_mode);
-            self.theme_applied = Some(self.project.settings.dark_mode);
-        }
-        self.take_finished();
-        for file in ctx.input(|i| i.raw.dropped_files.clone()) {
-            if let Some(path) = file.path {
-                self.jobs.import(&ctx, path);
-            }
-        }
-        egui::Panel::left("nav")
-            .exact_size(244.0)
-            .resizable(false)
-            .show_separator_line(false)
-            .frame(egui::Frame::new().fill(soft()).inner_margin(Margin {
-                left: 16,
-                right: 16,
-                top: 22,
-                bottom: 16,
-            }))
-            .show_inside(ui, |ui| self.navigation(ui));
-        egui::CentralPanel::default().frame(egui::Frame::new().fill(surface())).show_inside(ui, |ui| {
-            let pad = side_padding(ui);
-            egui::Frame::new()
-                .inner_margin(Margin { left: pad, right: pad, top: 22, bottom: 0 })
-                .show(ui, |ui| self.header(ui));
-            egui::ScrollArea::vertical().id_salt(self.tab as u8).auto_shrink(false).show(ui, |ui| {
-                egui::Frame::new().inner_margin(Margin { left: pad, right: pad, top: 18, bottom: 40 }).show(
-                    ui,
-                    |ui| {
-                        ui.set_max_width(ui.available_width().min(1020.0));
-                        self.message_bar(ui);
-                        match self.tab {
-                            Tab::Result => self.result_view(ui),
-                            Tab::Statements => self.statements_view(ui),
-                            Tab::Instruments => self.instruments_view(ui),
-                            Tab::Settings => self.settings_view(ui),
-                            Tab::Assistant => self.assistant_view(ui),
-                            Tab::Filing => self.filing_view(ui),
+                Done::UpdateChecked { asked, result } => {
+                    self.update = match result {
+                        Ok(Some(release)) => {
+                            if !asked {
+                                let version = &release.version;
+                                self.toast(
+                                    Tone::Info,
+                                    trf!(
+                                        "Je dostupná nová verzia {version}, nájdeš ju v Nastaveniach",
+                                        "Version {version} is available, see Settings"
+                                    ),
+                                    None,
+                                );
+                            }
+                            UpdateState::Available(release)
                         }
-                    },
-                );
-            });
-        });
-        self.close_dialog(&ctx);
+                        Ok(None) => UpdateState::Current,
+                        Err(error) => {
+                            log_error!("Kontrola verzie: {error}");
+                            if asked { UpdateState::Failed(error) } else { UpdateState::Unknown }
+                        }
+                    };
+                }
+                Done::UpdateInstalled(Ok(())) => self.update = UpdateState::Installed,
+                Done::UpdateInstalled(Err(error)) => {
+                    log_error!("Aktualizácia: {error}");
+                    self.update = UpdateState::Failed(error);
+                }
+            }
+        }
+    }
+
+    fn add_statement(&mut self, file: &str, statement: Statement) {
+        if self.demo {
+            // Vlastné údaje sa nesmú zmiešať s ukážkou.
+            self.set_project(Project::default(), None);
+            self.use_cached_rates();
+        }
+        if self.project.statements.contains(&statement) {
+            return self.toast(Tone::Info, trf!("{file} už je načítaný", "{file} is already loaded"), None);
+        }
+        let records = count(statement.events.len(), ["záznam", "záznamy", "záznamov"], ["record", "records"]);
+        log_info!("Import: {}, {} záznamov", statement.broker, statement.events.len());
+        self.ok(format!("{file}: {}, {records}", statement.broker));
+        self.project.statements.push(statement);
+        self.changed();
+    }
+}
+
+/// Otvorí priečinok alebo webovú stránku v predvolenom programe.
+pub fn open_in_system(target: &std::ffi::OsStr) {
+    let program = if cfg!(windows) {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    if let Err(error) = std::process::Command::new(program).arg(target).spawn() {
+        log_error!("{program}: {error}");
     }
 }

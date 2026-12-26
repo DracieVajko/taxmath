@@ -6,13 +6,17 @@
 pub mod countries;
 pub mod diag;
 pub mod fx;
+pub mod i18n;
 pub mod importer;
 pub mod integration;
 pub mod lots;
 pub mod model;
+pub mod net;
+pub mod prefs;
 pub mod project;
 pub mod rules;
 pub mod sk;
+pub mod update;
 
 pub use rust_decimal::Decimal;
 

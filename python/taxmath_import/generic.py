@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import re
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 from .common import (
-    Columns, ImportFailure, Statement, money, optional_decimal, parse_decimal, parse_time,
-    read_csv, text,
+    Columns, ImportFailure, Statement, money, parse_decimal, parse_time,
+    read_csv, say, text,
 )
 
 ASSETS = {"stock", "etf", "etc", "bond", "crypto", "derivative"}
@@ -49,14 +51,28 @@ def load_rows(
     return statement
 
 
+def _exact(value: str) -> Decimal:
+    """Vlastné CSV píše človek: „1,234“ môže byť tisíc aj jedna celá, preto sa neháda."""
+    if re.fullmatch(r"-?[1-9]\d{0,2},\d{3}", value.strip()):
+        raise ImportFailure(say(
+            f"nejednoznačné číslo {value!r}, použi desatinnú bodku",
+            f"ambiguous number {value!r}, use a decimal point"))
+    return parse_decimal(value)
+
+
+def _optional(value: str) -> Decimal:
+    return Decimal(0) if value in ("", "-", "--") else _exact(value)
+
+
 def _load_row(statement: Statement, columns: Columns, row: list[str], broker: str) -> None:
     def cell(name: str) -> str:
         return text(columns.get(row, name))
 
     if cell("broker") not in ("", broker):
-        raise ImportFailure("jeden súbor môže mať iba jedného brokera")
+        raise ImportFailure(say(
+            "jeden súbor môže mať iba jedného brokera", "one file can contain only one broker"))
     kind, currency = cell("type").lower(), cell("currency")
-    fee, tax = optional_decimal(cell("fee")), optional_decimal(cell("tax"))
+    fee, tax = _optional(cell("fee")), _optional(cell("tax"))
     common: dict[str, Any] = {
         "event_id": cell("id"), "symbol": cell("symbol"), "isin": cell("isin"),
         "name": cell("name") or cell("symbol"), "country": cell("country"),
@@ -65,19 +81,19 @@ def _load_row(statement: Statement, columns: Columns, row: list[str], broker: st
     withheld = money(tax, cell("tax_currency") or currency) if tax else None
     time, asset = parse_time(cell("time")), cell("asset").lower()
     if kind not in ("interest", "split", "derivative") and asset not in ASSETS:
-        raise ImportFailure(f"neznámy druh aktíva {asset!r}")
+        raise ImportFailure(say(f"neznámy druh aktíva {asset!r}", f"unknown asset type {asset!r}"))
 
     if kind == "split":
-        ratio = parse_decimal(cell("quantity"))
+        ratio = _exact(cell("quantity"))
         if ratio <= 0:
-            raise ImportFailure("pomer delenia musí byť kladný")
+            raise ImportFailure(say("pomer delenia musí byť kladný", "the split ratio must be positive"))
         statement.add("split", time, ratio=str(ratio), **common)
         return
-    amount = money(parse_decimal(cell("amount")), currency)
+    amount = money(_exact(cell("amount")), currency)
     if kind in ("buy", "sell"):
-        quantity = parse_decimal(cell("quantity"))
+        quantity = _exact(cell("quantity"))
         if quantity <= 0:
-            raise ImportFailure("počet kusov musí byť kladný")
+            raise ImportFailure(say("počet kusov musí byť kladný", "the quantity must be positive"))
         statement.add(kind, time, asset=asset, quantity=str(quantity), amount=amount, **common)
     elif kind == "derivative":
         statement.add("derivative_result", time, result=amount, **common)
@@ -87,4 +103,4 @@ def _load_row(statement: Statement, columns: Columns, row: list[str], broker: st
     elif kind == "interest":
         statement.add("interest", time, amount=amount, tax_withheld=withheld, **common)
     else:
-        raise ImportFailure(f"neznámy typ {kind!r}")
+        raise ImportFailure(say(f"neznámy typ {kind!r}", f"unknown type {kind!r}"))

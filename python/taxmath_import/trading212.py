@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .common import (
     Columns, ImportFailure, Statement, classify, money, optional_decimal, parse_decimal,
-    parse_time, read_csv, text,
+    parse_time, read_csv, say, text,
 )
 
 FEE_COLUMN = re.compile(r"(fee|stamp duty|transaction tax|levy)", re.IGNORECASE)
@@ -50,7 +50,8 @@ def _total(columns: Columns, row: list[str]) -> tuple[Decimal, str]:
     for currency in ("EUR", "USD", "GBP", "CZK", "PLN", "CHF"):
         if columns.has(f"Total ({currency})"):
             return parse_decimal(columns.get(row, f"Total ({currency})")), currency
-    raise ImportFailure("vo výpise chýba stĺpec 'Total'")
+    raise ImportFailure(say(
+        "vo výpise chýba stĺpec 'Total'", "the statement has no column 'Total'"))
 
 
 def _fees(columns: Columns, fee_columns: list[str], row: list[str], account: str) -> Decimal:
@@ -83,7 +84,9 @@ def _load_row(
         asset = classify(isin, name)
         if not isin:
             asset = "crypto"
-            statement.warn("Obchody bez ISIN sú zaradené ako krypto, skontroluj ich v Nástrojoch")
+            statement.warn(say(
+                "Obchody bez ISIN sú zaradené ako krypto, skontroluj ich v Nástrojoch",
+                "Trades without an ISIN are treated as crypto, check them in Instruments"))
         statement.add(
             "buy" if buying else "sell", time,
             event_id=text(columns.get(row, "ID")), asset=asset,
@@ -93,7 +96,9 @@ def _load_row(
         )
     elif action.startswith("dividend"):
         if "return of capital" in action:
-            statement.skip(number, f"{name}: vrátenie kapitálu posúď ručne", important=True)
+            statement.skip(number, say(
+                f"{name}: vrátenie kapitálu posúď ručne",
+                f"{name}: assess the return of capital manually"), important=True)
             return
         total, account = _total(columns, row)
         tax = optional_decimal(columns.get(row, "Withholding tax"))
@@ -112,17 +117,22 @@ def _load_row(
         )
     elif "split" in action:
         statement.skip(
-            number, f"{name}: delenie akcií pridaj cez vlastné CSV (type=split)", important=True
+            number, say(
+                f"{name}: delenie akcií pridaj cez vlastné CSV (type=split)",
+                f"{name}: add the stock split through a custom CSV (type=split)"), important=True
         )
     else:
-        statement.skip(number, f"neznáma operácia {action!r}", important=True)
+        statement.skip(number, say(
+            f"neznáma operácia {action!r}", f"unknown operation {action!r}"), important=True)
 
 
 def load_cfd(path: Path) -> Statement:
     rows = read_csv(path)
     columns = Columns(rows[0])
     statement = Statement("Trading 212 CFD", path.name)
-    statement.warn("Formát CFD exportu nie je overený na skutočnom výpise, porovnaj súčet")
+    statement.warn(say(
+        "Formát CFD exportu nie je overený na skutočnom výpise, porovnaj súčet",
+        "The CFD export format was not verified on a real statement, compare the total"))
     for number, row in enumerate(rows[1:], start=2):
         if not any(row):
             continue

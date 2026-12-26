@@ -33,5 +33,46 @@ pub fn get(code: &str) -> Option<&'static CountryInfo> {
 }
 
 pub fn label(code: &str) -> String {
-    get(code).map(|country| format!("{} ({})", country.name, country.code)).unwrap_or_else(|| code.to_owned())
+    let Some(country) = get(code) else { return code.to_owned() };
+    let name = if crate::i18n::is_english() { &country.name } else { slovak_name(country) };
+    format!("{name} ({})", country.code)
+}
+
+fn slovak_name(country: &CountryInfo) -> &str {
+    match country.code.as_str() {
+        "AT" => "Rakúsko",
+        "AU" => "Austrália",
+        "BE" => "Belgicko",
+        "BG" => "Bulharsko",
+        "CA" => "Kanada",
+        "CH" => "Švajčiarsko",
+        "CY" => "Cyprus",
+        "CZ" => "Česko",
+        "DE" => "Nemecko",
+        "DK" => "Dánsko",
+        "EE" => "Estónsko",
+        "ES" => "Španielsko",
+        "FI" => "Fínsko",
+        "FR" => "Francúzsko",
+        "GB" => "Spojené kráľovstvo",
+        "GR" => "Grécko",
+        "HR" => "Chorvátsko",
+        "HU" => "Maďarsko",
+        "IE" => "Írsko",
+        "IT" => "Taliansko",
+        "JP" => "Japonsko",
+        "LT" => "Litva",
+        "LU" => "Luxembursko",
+        "LV" => "Lotyšsko",
+        "MT" => "Malta",
+        "NL" => "Holandsko",
+        "NO" => "Nórsko",
+        "PL" => "Poľsko",
+        "PT" => "Portugalsko",
+        "SE" => "Švédsko",
+        "SI" => "Slovinsko",
+        "SK" => "Slovensko",
+        "US" => "Spojené štáty",
+        _ => &country.name,
+    }
 }

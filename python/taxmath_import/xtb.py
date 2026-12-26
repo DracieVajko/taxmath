@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from .common import (
-    Columns, ImportFailure, Statement, money, optional_decimal, parse_decimal, parse_time, text,
+    Columns, ImportFailure, Statement, money, optional_decimal, parse_decimal, parse_time, say, text,
 )
 
 # Prípona symbolu je burza, nie sídlo emitenta. Slúži iba ako predvolený odhad.
@@ -36,10 +36,16 @@ def load(path: Path, sheets: dict[str, list[tuple[Any, ...]]]) -> Statement:
             found.add("cash")
             _cash_sheet(statement, rows, currency)
     if "closed" not in found:
-        statement.warn("Chýba hárok uzavretých pozícií, predaje sa nenačítali")
+        statement.warn(say(
+            "Chýba hárok uzavretých pozícií, predaje sa nenačítali",
+            "The closed positions sheet is missing, sales were not loaded"))
     if "cash" not in found:
-        statement.warn("Chýba hárok hotovostných operácií, dividendy a úroky sa nenačítali")
-    statement.warn("XTB neuvádza ISIN: v Nástrojoch označ ETF a skontroluj štát pri dividendách")
+        statement.warn(say(
+            "Chýba hárok hotovostných operácií, dividendy a úroky sa nenačítali",
+            "The cash operations sheet is missing, dividends and interest were not loaded"))
+    statement.warn(say(
+        "XTB neuvádza ISIN: v Nástrojoch označ ETF a skontroluj štát pri dividendách",
+        "XTB gives no ISIN: mark ETFs in Instruments and check the dividend country"))
     return statement
 
 
@@ -54,7 +60,8 @@ def _account_currency(path: Path, sheets: dict[str, list[tuple[Any, ...]]]) -> s
     named = re.search(r"(?<![A-Z])(EUR|USD|CZK|PLN|GBP|HUF|RON)(?![A-Z])", path.stem)
     if named:
         return named.group(1)
-    raise ImportFailure("vo výpise XTB sa nenašla mena účtu")
+    raise ImportFailure(say(
+        "vo výpise XTB sa nenašla mena účtu", "the XTB statement does not show the account currency"))
 
 
 def _table(rows: list[tuple[Any, ...]], *required: str) -> tuple[Columns, int]:
@@ -62,7 +69,9 @@ def _table(rows: list[tuple[Any, ...]], *required: str) -> tuple[Columns, int]:
         columns = Columns(row)
         if all(columns.has(name) for name in required):
             return columns, position + 1
-    raise ImportFailure(f"nenašla sa tabuľka so stĺpcami {', '.join(required)}")
+    raise ImportFailure(say(
+        f"nenašla sa tabuľka so stĺpcami {', '.join(required)}",
+        f"no table with the columns {', '.join(required)} was found"))
 
 
 def _closed_sheet(statement: Statement, rows: list[tuple[Any, ...]], currency: str) -> None:
@@ -74,7 +83,8 @@ def _closed_sheet(statement: Statement, rows: list[tuple[Any, ...]], currency: s
         try:
             _closed_row(statement, columns, row, symbol, currency)
         except ImportFailure as error:
-            statement.skip(number, f"uzavreté pozície: {error}", important=True)
+            statement.skip(number, say(
+                f"uzavreté pozície: {error}", f"closed positions: {error}"), important=True)
 
 
 def _closed_row(
@@ -123,14 +133,19 @@ def _cash_sheet(statement: Statement, rows: list[tuple[Any, ...]], currency: str
                 entry = dividends.setdefault((symbol, time.date()), [time, entry_id, 0, 0])
                 entry[3] -= amount
             elif "interest" in kind and "tax" in kind:
-                statement.skip(number, f"daň z úroku {amount} {currency} over ručne", important=True)
+                statement.skip(number, say(
+                    f"daň z úroku {amount} {currency} over ručne",
+                    f"check the interest tax {amount} {currency} manually"), important=True)
             elif "interest" in kind:
                 statement.add("interest", time, event_id=entry_id, name="Úrok XTB",
                               amount=money(amount, currency))
             elif not any(word in kind for word in IGNORED):
-                statement.skip(number, f"neznáma operácia {kind!r} {amount} {currency}", important=True)
+                statement.skip(number, say(
+                    f"neznáma operácia {kind!r} {amount} {currency}",
+                    f"unknown operation {kind!r} {amount} {currency}"), important=True)
         except ImportFailure as error:
-            statement.skip(number, f"hotovostné operácie: {error}", important=True)
+            statement.skip(number, say(
+                f"hotovostné operácie: {error}", f"cash operations: {error}"), important=True)
     for (symbol, _), (time, entry_id, gross, tax) in dividends.items():
         statement.add(
             "dividend", time, event_id=f"div-{entry_id}" if entry_id else "", asset="stock",

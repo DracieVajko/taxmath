@@ -1,5 +1,8 @@
 # Pravidlá pre rezidenta SR, zdaňovacie obdobie 2025.
-# Každé číslo má v komentári zdroj. "NEOVERENÉ" = pred podaním skontroluj.
+# Overené 26. 12. 2026 v úplnom znení zákonov:
+#   595/2003 Z. z. https://static.slov-lex.sk/static/SK/ZZ/2003/595/20250101.print.html
+#   sadzba 10 %:   https://static.slov-lex.sk/static/SK/ZZ/2003/595/20240101.print.html
+# "NEOVERENÉ" = pred podaním skontroluj.
 country = "SK"
 year = 2025
 
@@ -13,7 +16,7 @@ rate = "0.25"
 [rates]
 capital_income = "0.19"       # osobitný základ dane § 7
 dividend = "0.07"             # § 51e, zisky vykázané za roky 2017-2023 a od 2025
-dividend_profit_2024 = "0.10" # § 51e, zisk vykázaný za rok 2024. NEOVERENÉ v tomto prieskume
+dividend_profit_2024 = "0.10" # § 15 písm. a) piaty bod v znení od 1. 1. 2024, zisk za obdobie začaté v roku 2024
 dividend_noncooperative = "0.35"
 health = "0.15"               # zdravotné poistenie z príjmov § 7 a § 8
 

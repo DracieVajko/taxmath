@@ -1,5 +1,6 @@
 //! Ročné parametre pravidiel. Nový rok = nový TOML súbor, nie zmena kódu.
 
+use crate::i18n::pick;
 use chrono::NaiveDate;
 use rust_decimal::Decimal;
 use serde::Deserialize;
@@ -48,9 +49,12 @@ pub struct Rules {
 
 #[derive(Debug, thiserror::Error)]
 pub enum RulesError {
-    #[error("pre rok {0} zatiaľ nie sú pravidlá, podporované roky: 2025, 2026")]
+    #[error("{} {} ({} 2025, 2026)",
+        pick("zatiaľ nie sú pravidlá pre rok", "there are no rules yet for the year"),
+        .0,
+        pick("podporované:", "supported:"))]
     UnsupportedYear(i32),
-    #[error("chybný súbor pravidiel: {0}")]
+    #[error("{}: {}", pick("chybný súbor pravidiel", "invalid rules file"), .0)]
     Invalid(#[from] toml::de::Error),
 }
 

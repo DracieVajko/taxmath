@@ -1,5 +1,6 @@
 //! Uložený stav práce: výpisy, nastavenia a ručné opravy.
 
+use crate::i18n::pick;
 use crate::model::{Asset, Statement};
 use crate::sk::Settings;
 use serde::{Deserialize, Serialize};
@@ -47,11 +48,11 @@ impl Default for Project {
 
 #[derive(Debug, thiserror::Error)]
 pub enum ProjectError {
-    #[error("súbor projektu: {0}")]
+    #[error("{}: {}", pick("súbor projektu", "project file"), .0)]
     Io(#[from] std::io::Error),
-    #[error("súbor projektu má neplatný obsah: {0}")]
+    #[error("{}: {}", pick("súbor projektu má neplatný obsah", "the project file is not valid"), .0)]
     Json(#[from] serde_json::Error),
-    #[error("projekt vytvorila iná verzia aplikácie (formát {0})")]
+    #[error("{} {}", pick("projekt vytvorila iná verzia aplikácie, formát", "the project was made by another app version, format"), .0)]
     Version(u32),
 }
 
@@ -70,7 +71,7 @@ impl Project {
 
     /// Zapíše najprv vedľajší súbor, aby prerušený zápis nezničil pôvodný projekt.
     pub fn save(&self, path: &Path) -> Result<(), ProjectError> {
-        let temporary = path.with_extension("tmp");
+        let temporary = path.with_extension("json.tmp");
         let mut file = std::fs::File::create(&temporary)?;
         file.write_all(&serde_json::to_vec_pretty(self)?)?;
         file.sync_all()?;

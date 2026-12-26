@@ -3,15 +3,16 @@
 //! Iné rezidencie sa doplnia neskôr ako samostatné moduly vedľa tohto.
 
 use crate::fx::{FxError, FxMethod, FxTable};
+use crate::i18n::pick;
 use crate::lots::{CostMethod, Disposal, Inventory};
 use crate::model::{Asset, Event, EventKind, Money, Statement};
 use crate::project::Overrides;
 use crate::rules::Rules;
 use crate::{cents, euro};
-use chrono::{Datelike, NaiveDate};
+use chrono::{Datelike, NaiveDate, Timelike};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 /// Strop zápočtu z hrubej dividendy. Zmluvy SR ho pri portfóliových investoroch bežne
 /// určujú na 15 % alebo menej; vyššiu zrážku treba žiadať späť v štáte zdroja.
@@ -21,6 +22,12 @@ const TREATY_CAP: Decimal = Decimal::from_parts(15, 0, 0, false, 2);
 const REVIEW_COUNTRIES: [&str; 11] = ["BM", "CW", "GG", "HK", "IM", "JE", "KY", "LR", "MH", "PA", "VG"];
 
 const UNKNOWN_COUNTRY: &str = "??";
+
+/// Väčšie číslo vo výpise je chyba dát; medza zároveň bráni pretečeniu pri násobení.
+const MAX_VALUE: Decimal = Decimal::from_parts(1_316_134_912, 2_328, 0, false, 0); // 10^13
+
+/// Najväčší posun medzi časovými pásmami dvoch exportov toho istého účtu.
+const MAX_CLOCK_SHIFT_MINUTES: i64 = 180;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -70,13 +77,13 @@ impl TaxpayerStatus {
 
     pub fn label(self) -> &'static str {
         match self {
-            TaxpayerStatus::Employee => "Zamestnanec",
-            TaxpayerStatus::Student => "Študent",
-            TaxpayerStatus::SelfEmployed => "SZČO",
-            TaxpayerStatus::SelfPayer => "Samoplatiteľ",
-            TaxpayerStatus::Pensioner => "Dôchodca",
-            TaxpayerStatus::Unemployed => "Nezamestnaný",
-            TaxpayerStatus::Other => "Iný stav",
+            TaxpayerStatus::Employee => pick("Zamestnanec", "Employee"),
+            TaxpayerStatus::Student => pick("Študent", "Student"),
+            TaxpayerStatus::SelfEmployed => pick("SZČO", "Self-employed"),
+            TaxpayerStatus::SelfPayer => pick("Samoplatiteľ", "Voluntarily insured"),
+            TaxpayerStatus::Pensioner => pick("Dôchodca", "Pensioner"),
+            TaxpayerStatus::Unemployed => pick("Nezamestnaný", "Unemployed"),
+            TaxpayerStatus::Other => pick("Iný stav", "Other"),
         }
     }
 }
@@ -101,7 +108,7 @@ impl HealthInsurer {
             HealthInsurer::Vszp => "VšZP",
             HealthInsurer::Dovera => "Dôvera",
             HealthInsurer::Union => "Union",
-            HealthInsurer::Unknown => "Neviem",
+            HealthInsurer::Unknown => pick("Neviem", "I don't know"),
         }
     }
 }
@@ -128,14 +135,8 @@ pub struct Settings {
     pub year: i32,
     /// Dvojpísmenový kód daňovej rezidencie. Počíta sa zatiaľ iba pre SK.
     pub residency: String,
-    /// Kód jazyka rozhrania, predvolene angličtina.
-    pub language: String,
-    /// Úroveň logovania: error, warn, info, debug alebo trace.
-    pub log_level: String,
     pub status: TaxpayerStatus,
     pub health_insurer: HealthInsurer,
-    /// Svetlý alebo tmavý vzhľad okna.
-    pub dark_mode: bool,
     pub agent: AgentSettings,
     pub fx_method: FxMethod,
     pub cost_method: CostMethod,
@@ -155,11 +156,8 @@ impl Default for Settings {
         Self {
             year: 2026,
             residency: "SK".into(),
-            language: "en".into(),
-            log_level: "info".into(),
             status: TaxpayerStatus::default(),
             health_insurer: HealthInsurer::default(),
-            dark_mode: false,
             agent: AgentSettings::default(),
             fx_method: FxMethod::default(),
             cost_method: CostMethod::default(),
@@ -183,9 +181,21 @@ pub enum Severity {
     Info,
 }
 
+/// Miesto, kde sa bod dá vyriešiť. Okno podľa neho ponúkne tlačidlo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Topic {
+    Rates,
+    Statements,
+    Instruments,
+    Details,
+    Filing,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Issue {
     pub severity: Severity,
+    pub topic: Topic,
     pub text: String,
 }
 
@@ -308,6 +318,8 @@ struct Calculator<'a> {
     income: Vec<IncomeRow>,
     issues: Vec<Issue>,
     seen_issues: HashSet<String>,
+    /// Roky, za ktoré sa použil ročný priemer z neúplných kurzov.
+    unfinished_years: BTreeSet<i32>,
 }
 
 pub fn calculate(
@@ -327,6 +339,7 @@ pub fn calculate(
         income: Vec::new(),
         issues: Vec::new(),
         seen_issues: HashSet::new(),
+        unfinished_years: BTreeSet::new(),
     };
     calculator.collect_import_notes(statements);
     for (broker, event) in calculator.ordered_events(statements) {
@@ -336,27 +349,35 @@ pub fn calculate(
 }
 
 impl<'a> Calculator<'a> {
-    /// Text v jazyku projektu; slovenský originál ostáva kľúčom v GUI katalógu.
     fn say(&self, sk: &str, en: &str) -> String {
-        if self.settings.language.eq_ignore_ascii_case("sk") { sk.to_owned() } else { en.to_owned() }
+        pick(sk, en).to_owned()
     }
 
-    fn issue(&mut self, severity: Severity, text: String) {
+    fn issue(&mut self, severity: Severity, topic: Topic, text: String) {
         if self.seen_issues.insert(text.clone()) {
-            self.issues.push(Issue { severity, text });
+            self.issues.push(Issue { severity, topic, text });
         }
     }
 
     fn collect_import_notes(&mut self, statements: &[Statement]) {
         for statement in statements {
             for warning in &statement.warnings {
-                self.issue(Severity::Review, format!("{}: {warning}", statement.source_file));
+                self.issue(
+                    Severity::Review,
+                    Topic::Statements,
+                    format!("{}: {warning}", statement.source_file),
+                );
             }
             for skipped in &statement.skipped {
                 if skipped.important {
-                    let text =
-                        format!("{}, riadok {}: {}", statement.source_file, skipped.row, skipped.reason);
-                    self.issue(Severity::Error, text);
+                    let text = format!(
+                        "{}, {} {}: {}",
+                        statement.source_file,
+                        pick("riadok", "row"),
+                        skipped.row,
+                        skipped.reason
+                    );
+                    self.issue(Severity::Error, Topic::Statements, text);
                 }
             }
         }
@@ -364,7 +385,7 @@ impl<'a> Calculator<'a> {
 
     /// Zoradí udalosti podľa času a vyhodí duplicity z prekrývajúcich sa výpisov.
     fn ordered_events<'s>(&mut self, statements: &'s [Statement]) -> Vec<(&'s str, &'s Event)> {
-        let mut seen = HashSet::new();
+        let mut seen: HashMap<(&str, &str), &Event> = HashMap::new();
         let mut events = Vec::new();
         let mut duplicates = 0;
         for statement in statements {
@@ -372,41 +393,140 @@ impl<'a> Calculator<'a> {
                 if event.time.year() > self.settings.year {
                     continue;
                 }
-                if seen.insert((statement.broker.as_str(), event.id.as_str())) {
-                    events.push((statement.broker.as_str(), event));
-                } else {
-                    duplicates += 1;
+                if !is_plausible(event) {
+                    let text = self.say(
+                        &format!(
+                            "{}: záznam {} {} má nezmyselné číslo a nepočíta sa",
+                            statement.source_file,
+                            event.instrument(),
+                            event.time.date()
+                        ),
+                        &format!(
+                            "{}: the record {} {} has an impossible number and is not counted",
+                            statement.source_file,
+                            event.instrument(),
+                            event.time.date()
+                        ),
+                    );
+                    self.issue(Severity::Error, Topic::Statements, text);
+                    continue;
                 }
+                match seen.get(&(statement.broker.as_str(), event.id.as_str())) {
+                    Some(first) if same_operation(first, event) => {
+                        duplicates += 1;
+                        continue;
+                    }
+                    Some(_) => {
+                        let text = self.say(
+                            &format!(
+                                "{}: číslo operácie {} sa opakuje s inými údajmi, započítané sú obe",
+                                statement.source_file, event.id
+                            ),
+                            &format!(
+                                "{}: operation number {} repeats with different data, both are counted",
+                                statement.source_file, event.id
+                            ),
+                        );
+                        self.issue(Severity::Review, Topic::Statements, text);
+                    }
+                    None => {
+                        seen.insert((statement.broker.as_str(), event.id.as_str()), event);
+                    }
+                }
+                events.push((statement.broker.as_str(), event));
             }
         }
+        self.report_double_import(statements);
         if duplicates > 0 {
             let text = self.say(
                 &format!("Vynechané duplicitné záznamy z prekrývajúcich sa výpisov: {duplicates}"),
                 &format!("Skipped duplicate records from overlapping statements: {duplicates}"),
             );
-            self.issue(Severity::Info, text);
+            self.issue(Severity::Info, Topic::Statements, text);
         }
         events.sort_by_key(|(_, e)| (e.time, matches!(e.kind, EventKind::Sell { .. })));
         events
     }
 
+    /// Ten istý účet načítaný z dvoch formátov (napr. PDF aj CSV) má iné čísla operácií,
+    /// preto ho kontrola duplicít nezachytí a predaje by sa započítali dvakrát.
+    fn report_double_import(&mut self, statements: &[Statement]) {
+        let mut trades = HashMap::new();
+        let mut pairs: BTreeMap<(&str, &str), (usize, String)> = BTreeMap::new();
+        for (position, statement) in statements.iter().enumerate() {
+            for event in &statement.events {
+                let (kind, quantity) = match &event.kind {
+                    EventKind::Buy { quantity, .. } => ('b', *quantity),
+                    EventKind::Sell { quantity, .. } => ('s', *quantity),
+                    EventKind::ClosedPosition { quantity, .. } => ('c', *quantity),
+                    _ => continue,
+                };
+                let clock = (event.time.minute(), event.time.second());
+                let key = (&statement.broker, event.instrument(), kind, quantity.normalize(), clock);
+                let known: &mut Vec<(usize, &Event)> = trades.entry(key).or_default();
+                let twin = known.iter().find(|(other, first)| {
+                    *other != position
+                        && first.id != event.id
+                        && (first.time - event.time).num_minutes().abs() <= MAX_CLOCK_SHIFT_MINUTES
+                });
+                if let Some((other, _)) = twin {
+                    let files = (statements[*other].source_file.as_str(), statement.source_file.as_str());
+                    let example = format!("{} {}", event.name, event.time.date());
+                    pairs.entry(files).or_insert((0, example)).0 += 1;
+                }
+                known.push((position, event));
+            }
+        }
+        for ((first, second), (count, example)) in pairs {
+            let text = self.say(
+                &format!(
+                    "Výpisy {first} a {second} obsahujú tie isté obchody ({count}, napríklad {example}). \
+                     Odstráň jeden z nich, inak sa započítajú dvakrát"
+                ),
+                &format!(
+                    "The statements {first} and {second} contain the same trades ({count}, for example \
+                     {example}). Remove one of them, otherwise they are counted twice"
+                ),
+            );
+            self.issue(Severity::Error, Topic::Statements, text);
+        }
+    }
+
     fn eur(&mut self, money: &Money, date: NaiveDate) -> Decimal {
+        if self.settings.fx_method == FxMethod::AnnualAverage {
+            self.note_unfinished_year(money, date.year());
+        }
         let result = self.fx.to_eur(money, date, self.settings.fx_method);
         self.or_report(result)
     }
 
-    /// Daň zaplatená v zahraničí sa vždy prepočíta ročným priemerom (§ 31 ods. 4).
+    fn note_unfinished_year(&mut self, money: &Money, year: i32) {
+        if money.currency != "EUR"
+            && !money.amount.is_zero()
+            && !self.fx.year_is_complete(&money.currency, year)
+        {
+            self.unfinished_years.insert(year);
+        }
+    }
+
+    /// Daň zaplatená v zahraničí sa vždy prepočíta ročným priemerom (§ 31 ods. 4 zákona
+    /// č. 595/2003 Z. z., https://static.slov-lex.sk/static/SK/ZZ/2003/595/20260101.print.html).
     fn foreign_tax_eur(&mut self, money: &Money, year: i32) -> Decimal {
         if money.currency == "EUR" || money.amount.is_zero() {
             return money.amount;
         }
+        self.note_unfinished_year(money, year);
         let result = self.fx.annual_average(&money.currency, year).map(|rate| money.amount / rate);
         self.or_report(result)
     }
 
     fn or_report(&mut self, result: Result<Decimal, FxError>) -> Decimal {
         result.unwrap_or_else(|error| {
-            self.issue(Severity::Error, format!("{error}; suma je počítaná ako 0"));
+            self.issue(
+                Severity::Error,
+                Topic::Rates,
+                format!("{error}; {}", pick("suma je počítaná ako 0", "the amount is counted as 0")),
+            );
             Decimal::ZERO
         })
     }
@@ -423,7 +543,7 @@ impl<'a> Calculator<'a> {
     /// depozitára, nie emitenta.
     fn country_of(&self, event: &Event) -> String {
         let manual = self.overrides.get(event.instrument()).and_then(|o| o.country.as_deref());
-        [manual, Some(event.country.as_str()), event.isin.get(..2)]
+        [manual, Some(event.country.as_str()), event.isin_country()]
             .into_iter()
             .flatten()
             .find(|code| code.len() == 2 && code.bytes().all(|b| b.is_ascii_uppercase()))
@@ -470,7 +590,7 @@ impl<'a> Calculator<'a> {
                                 part.quantity.normalize()
                             ),
                         );
-                        self.issue(Severity::Error, text);
+                        self.issue(Severity::Error, Topic::Statements, text);
                     }
                     self.disposals.push(Disposal {
                         broker: broker.to_owned(),
@@ -527,12 +647,16 @@ impl<'a> Calculator<'a> {
                             event.symbol
                         ),
                     );
-                    self.issue(Severity::Info, text);
+                    self.issue(Severity::Info, Topic::Statements, text);
                     let value = self.eur(amount, date);
                     self.derivatives.push(DerivativeRow {
                         date,
                         broker: broker.to_owned(),
-                        name: format!("{} dividendová úprava", event.symbol),
+                        name: format!(
+                            "{} {}",
+                            event.symbol,
+                            pick("dividendová úprava", "dividend adjustment")
+                        ),
                         income: value.max(Decimal::ZERO),
                         expense: (-value).max(Decimal::ZERO),
                     });
@@ -579,7 +703,7 @@ impl<'a> Calculator<'a> {
                     event.name
                 ),
             );
-            self.issue(Severity::Review, text);
+            self.issue(Severity::Review, Topic::Instruments, text);
         }
         let foreign_tax = tax.map_or(Decimal::ZERO, |tax| self.foreign_tax_eur(tax, date.year()));
         self.income.push(IncomeRow {
@@ -705,6 +829,32 @@ impl<'a> Calculator<'a> {
             + sum(&dividends, |c| c.gross);
 
         self.explain_choices(settings, rules, &dividends, &capital);
+        for year in std::mem::take(&mut self.unfinished_years) {
+            let text = self.say(
+                &format!(
+                    "Kurzy ECB za rok {year} ešte nie sú úplné, ročný priemer sa do konca roka zmení. \
+                     Pred podaním ich stiahni znova"
+                ),
+                &format!(
+                    "ECB rates for {year} are not complete yet, so the annual average will still change. \
+                     Download them again before filing"
+                ),
+            );
+            self.issue(Severity::Review, Topic::Rates, text);
+        }
+        if !exempt.is_empty() {
+            // § 9 ods. 1 písm. k) zákona č. 595/2003 Z. z.: okrem ročnej držby musí presiahnuť jeden
+            // rok aj doba medzi prijatím papiera na regulovaný trh a predajom. Dátum prijatia výpisy
+            // neobsahujú, preto ho aplikácia iba pripomenie.
+            // https://static.slov-lex.sk/static/SK/ZZ/2003/595/20260101.print.html
+            let text = self.say(
+                "Oslobodenie po roku platí, iba ak bol papier na burze prijatý viac ako rok pred \
+                 predajom. Pri novej emisii (IPO) vypni v Nástrojoch „Na burze“",
+                "The one-year exemption applies only if the security was listed for more than a year \
+                 before the sale. For a recent IPO turn off “Listed” in Instruments",
+            );
+            self.issue(Severity::Info, Topic::Instruments, text);
+        }
         if securities.result() < zero {
             let text = self.say(
                 "Zdaniteľné obchody s cennými papiermi skončili v strate. Strata sa nedá započítať \
@@ -712,14 +862,14 @@ impl<'a> Calculator<'a> {
                 "Taxable securities trades ended in a loss. The loss cannot offset derivatives or \
                  crypto and does not carry forward.",
             );
-            self.issue(Severity::Info, text);
+            self.issue(Severity::Info, Topic::Filing, text);
         }
         if securities_exempt.result() < zero {
             let text = self.say(
                 "Papiere držané nad rok skončili v strate. Oslobodené obchody sa so ziskovými nezapočítavajú",
                 "Securities held over a year ended in a loss. Exempt trades are not netted against profitable ones.",
             );
-            self.issue(Severity::Info, text);
+            self.issue(Severity::Info, Topic::Filing, text);
         }
 
         let lines = form_lines(
@@ -799,29 +949,29 @@ impl<'a> Calculator<'a> {
             let text = self.say(
                 &format!(
                     "Doplatok z dividend závisí od roku zisku: {} pri 7 %, {} pri 10 % \
-                     (zisk za rok 2024). Vyber v Nastaveniach",
+                     (zisk za rok 2024). Vyber v časti Tvoje údaje",
                     euro(low),
                     euro(high)
                 ),
                 &format!(
                     "Tax due on dividends depends on the profit year: {} at 7 %, {} at 10 % \
-                     (2024 profit). Choose in Settings",
+                     (2024 profit). Choose in Your details",
                     euro(low),
                     euro(high)
                 ),
             );
-            self.issue(Severity::Review, text);
+            self.issue(Severity::Review, Topic::Details, text);
         }
         if self.income.iter().any(|row| row.regime == "§ 7" && row.instrument.len() == 12)
             && settings.etf_distribution == EtfDistribution::CapitalIncome
         {
             let text = self.say(
                 "Výplaty z ETF sú zaradené do § 7 (19 % a zdravotné poistenie). Výklad nie je \
-                 jednotný, over ho pre svoj fond alebo zmeň v Nastaveniach",
+                 jednotný, over ho pre svoj fond alebo zmeň v časti Tvoje údaje",
                 "ETF distributions are treated as § 7 income (19 % and health insurance). The \
-                 interpretation is not uniform; check it for your fund or change it in Settings",
+                 interpretation is not uniform; check it for your fund or change it in Your details",
             );
-            self.issue(Severity::Review, text);
+            self.issue(Severity::Review, Topic::Details, text);
         }
         if dividends.iter().any(|c| c.country == UNKNOWN_COUNTRY)
             || capital.iter().any(|c| c.country == UNKNOWN_COUNTRY && c.foreign_tax > Decimal::ZERO)
@@ -830,7 +980,7 @@ impl<'a> Calculator<'a> {
                 "Pri niektorých výplatách chýba ISIN, preto nie je známy štát zdroja (??). Doplň ho do oddielu XIII",
                 "Some payments have no ISIN, so the source country is unknown (??). Fill it in section XIII",
             );
-            self.issue(Severity::Review, text);
+            self.issue(Severity::Review, Topic::Instruments, text);
         }
         let excess: Vec<&str> = dividends
             .iter()
@@ -850,7 +1000,7 @@ impl<'a> Calculator<'a> {
                     excess.join(", ")
                 ),
             );
-            self.issue(Severity::Review, text);
+            self.issue(Severity::Review, Topic::Instruments, text);
         }
         if !rules.filing.lines_verified {
             let text = self.say(
@@ -863,18 +1013,42 @@ impl<'a> Calculator<'a> {
                     rules.filing.form
                 ),
             );
-            self.issue(Severity::Review, text);
+            self.issue(Severity::Review, Topic::Filing, text);
         }
         if settings.other_tax_base.is_zero() {
             let text = self.say(
-                "Základ dane z iných príjmov je 0. Ak máš mzdu, doplň ho v Nastaveniach, inak môže \
+                "Základ dane z iných príjmov je 0. Ak máš mzdu, doplň ho v časti Tvoje údaje, inak môže \
                  byť sadzba podhodnotená",
-                "The tax base from other income is 0. If you have a salary, enter it in Settings; \
+                "The tax base from other income is 0. If you have a salary, enter it in Your details; \
                  otherwise the rate may be underestimated",
             );
-            self.issue(Severity::Review, text);
+            self.issue(Severity::Review, Topic::Details, text);
         }
     }
+}
+
+fn same_operation(first: &Event, second: &Event) -> bool {
+    first.time == second.time && first.instrument() == second.instrument() && first.kind == second.kind
+}
+
+/// Kladné počty a čísla v rozumnom rozsahu; zlý alebo podvrhnutý súbor nesmie zhodiť výpočet.
+fn is_plausible(event: &Event) -> bool {
+    let amount = |money: &Money| money.amount.abs() < MAX_VALUE;
+    let count = |value: &Decimal| *value > Decimal::ZERO && *value < MAX_VALUE;
+    event.fees.iter().all(amount)
+        && match &event.kind {
+            EventKind::Buy { quantity, amount: money, .. }
+            | EventKind::Sell { quantity, amount: money, .. } => count(quantity) && amount(money),
+            EventKind::ClosedPosition { quantity, cost, proceeds, .. } => {
+                count(quantity) && amount(cost) && amount(proceeds)
+            }
+            EventKind::DerivativeResult { result } => amount(result),
+            EventKind::Dividend { amount: money, tax_withheld, .. }
+            | EventKind::Interest { amount: money, tax_withheld } => {
+                amount(money) && tax_withheld.as_ref().is_none_or(amount)
+            }
+            EventKind::Split { ratio } => count(ratio),
+        }
 }
 
 /// Riadky podľa tlačiva DPFOBv25.
@@ -892,46 +1066,99 @@ fn form_lines(
 
     let (mut income8, mut expense8) = (zero, zero);
     let rows = [
-        ("Tab. 3, r. 5, stĺ. 1", "Tab. 3, r. 5, stĺ. 2", "Cenné papiere", securities_income, securities),
-        ("Tab. 3, r. 10, stĺ. 1", "Tab. 3, r. 10, stĺ. 2", "Deriváty", derivatives.income, derivatives),
-        ("Tab. 3, r. 16, stĺ. 1", "Tab. 3, r. 16, stĺ. 2", "Kryptoaktíva", crypto.income, crypto),
+        (
+            "Tab. 3, r. 5, stĺ. 1",
+            "Tab. 3, r. 5, stĺ. 2",
+            pick("Cenné papiere, príjmy", "Securities, income"),
+            pick("Cenné papiere, výdavky", "Securities, expenses"),
+            securities_income,
+            securities,
+        ),
+        (
+            "Tab. 3, r. 10, stĺ. 1",
+            "Tab. 3, r. 10, stĺ. 2",
+            pick("Deriváty, príjmy", "Derivatives, income"),
+            pick("Deriváty, výdavky", "Derivatives, expenses"),
+            derivatives.income,
+            derivatives,
+        ),
+        (
+            "Tab. 3, r. 16, stĺ. 1",
+            "Tab. 3, r. 16, stĺ. 2",
+            pick("Kryptoaktíva, príjmy", "Crypto-assets, income"),
+            pick("Kryptoaktíva, výdavky", "Crypto-assets, expenses"),
+            crypto.income,
+            crypto,
+        ),
     ];
-    for (income_place, expense_place, label, income, category) in rows {
+    for (income_place, expense_place, income_label, expense_label, income, category) in rows {
         if income > zero {
             // Výdavky nad príjem sa pri každom druhu príjmu neprihliadajú.
             let expense = category.expense.min(income);
-            add(income_place, label, income);
-            add(expense_place, label, expense);
+            add(income_place, income_label, income);
+            add(expense_place, expense_label, expense);
             income8 += income;
             expense8 += expense;
         }
     }
     if income8 > zero {
-        add("Tab. 3, r. 19, stĺ. 1", "Príjmy § 8 spolu", income8);
-        add("Tab. 3, r. 19, stĺ. 2", "Výdavky § 8 spolu", expense8);
-        add("r. 71", "Čiastkový základ dane § 8", income8 - expense8);
+        add("Tab. 3, r. 19, stĺ. 1", pick("Príjmy § 8 spolu", "Total income § 8"), income8);
+        add("Tab. 3, r. 19, stĺ. 2", pick("Výdavky § 8 spolu", "Total expenses § 8"), expense8);
+        add("r. 71", pick("Čiastkový základ dane § 8", "Partial tax base § 8"), income8 - expense8);
     }
 
     let sum = |rows: &[ForeignIncome], f: fn(&ForeignIncome) -> Decimal| rows.iter().map(f).sum::<Decimal>();
     if !capital.is_empty() {
-        add("r. 66", "Príjmy § 7 (tab. 2, r. 11)", sum(capital, |c| c.gross));
-        add("r. 68", "Osobitný základ dane § 7", sum(capital, |c| c.gross));
-        add("r. 106", "Daň 19 % z r. 68", sum(capital, |c| c.sk_tax));
-        add("r. 110", "Úhrn zahraničných príjmov § 7", sum(capital, |c| c.gross));
-        add("r. 111", "Daň zaplatená v zahraničí", sum(capital, |c| c.foreign_tax));
-        add("r. 114", "Daň uznaná na zápočet", sum(capital, |c| c.credit));
-        add("r. 115", "Daň § 7 po zápočte", sum(capital, |c| c.due));
+        add(
+            "r. 66",
+            pick("Príjmy § 7 (tab. 2, r. 11)", "Income § 7 (table 2, line 11)"),
+            sum(capital, |c| c.gross),
+        );
+        add("r. 68", pick("Osobitný základ dane § 7", "Separate tax base § 7"), sum(capital, |c| c.gross));
+        add("r. 106", pick("Daň 19 % z r. 68", "19 % tax on line 68"), sum(capital, |c| c.sk_tax));
+        add(
+            "r. 110",
+            pick("Úhrn zahraničných príjmov § 7", "Total foreign income § 7"),
+            sum(capital, |c| c.gross),
+        );
+        add("r. 111", pick("Daň zaplatená v zahraničí", "Tax paid abroad"), sum(capital, |c| c.foreign_tax));
+        add("r. 114", pick("Daň uznaná na zápočet", "Tax accepted for credit"), sum(capital, |c| c.credit));
+        add("r. 115", pick("Daň § 7 po zápočte", "Tax § 7 after credit"), sum(capital, |c| c.due));
     }
     if !dividends.is_empty() {
-        add("Príl. 2, r. 06", "Podiely na zisku spolu", sum(dividends, |c| c.gross));
-        add("Príl. 2, r. 07", "Osobitný základ dane § 51e", sum(dividends, |c| c.gross));
-        add("Príl. 2, r. 08", "Sadzba dane v %", (dividend_rate * Decimal::ONE_HUNDRED).normalize());
-        add("Príl. 2, r. 09", "Daň", sum(dividends, |c| c.sk_tax));
-        add("Príl. 2, r. 13", "Úhrn podielov na zápočet", sum(dividends, |c| c.gross));
-        add("Príl. 2, r. 14", "Daň zaplatená v zahraničí", sum(dividends, |c| c.foreign_tax));
-        add("Príl. 2, r. 17", "Daň uznaná na zápočet", sum(dividends, |c| c.credit));
-        add("Príl. 2, r. 18", "Daň po zápočte", sum(dividends, |c| c.due));
-        add("Príl. 2, r. 28", "Daň § 51e spolu", sum(dividends, |c| c.due));
+        add(
+            "Príl. 2, r. 06",
+            pick("Podiely na zisku spolu", "Total profit shares"),
+            sum(dividends, |c| c.gross),
+        );
+        add(
+            "Príl. 2, r. 07",
+            pick("Osobitný základ dane § 51e", "Separate tax base § 51e"),
+            sum(dividends, |c| c.gross),
+        );
+        add(
+            "Príl. 2, r. 08",
+            pick("Sadzba dane v %", "Tax rate in %"),
+            (dividend_rate * Decimal::ONE_HUNDRED).normalize(),
+        );
+        add("Príl. 2, r. 09", pick("Daň", "Tax"), sum(dividends, |c| c.sk_tax));
+        add(
+            "Príl. 2, r. 13",
+            pick("Úhrn podielov na zápočet", "Total profit shares for credit"),
+            sum(dividends, |c| c.gross),
+        );
+        add(
+            "Príl. 2, r. 14",
+            pick("Daň zaplatená v zahraničí", "Tax paid abroad"),
+            sum(dividends, |c| c.foreign_tax),
+        );
+        add(
+            "Príl. 2, r. 17",
+            pick("Daň uznaná na zápočet", "Tax accepted for credit"),
+            sum(dividends, |c| c.credit),
+        );
+        add("Príl. 2, r. 18", pick("Daň po zápočte", "Tax after credit"), sum(dividends, |c| c.due));
+        add("Príl. 2, r. 28", pick("Daň § 51e spolu", "Total tax § 51e"), sum(dividends, |c| c.due));
     }
     lines
 }

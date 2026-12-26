@@ -78,9 +78,18 @@ fn logger() -> &'static Mutex<Logger> {
     LOGGER.get_or_init(|| Mutex::new(Logger { level: Level::Info, file: None, path: None, stderr: false }))
 }
 
-/// Predvolený log v pracovnom priečinku aplikácie (nie v systémových dátach).
+/// Log patrí k dátam aplikácie; pracovný priečinok môže byť hocikde, aj bez práva zápisu.
 pub fn default_log_path() -> Option<PathBuf> {
-    Some(std::env::current_dir().ok()?.join("logs").join("taxmath.log"))
+    Some(crate::integration::data_dir().join("logs").join("taxmath.log"))
+}
+
+/// Domovský priečinok obsahuje meno používateľa, do textu na zdieľanie nepatrí.
+fn hide_home(text: &str) -> String {
+    ["USERPROFILE", "HOME"]
+        .iter()
+        .filter_map(|key| std::env::var(key).ok())
+        .filter(|home| home.len() > 3)
+        .fold(text.to_owned(), |text, home| text.replace(&home, "~"))
 }
 
 /// Otvorí log. Keď je `path` `None`, použije sa predvolený priečinok.
@@ -164,7 +173,7 @@ pub fn diagnostics() -> String {
         text.push_str(&line);
         text.push('\n');
     }
-    text
+    hide_home(&text)
 }
 
 /// Zapíše paniku do logu a nechá prejsť pôvodný hook (výpis do konzoly).

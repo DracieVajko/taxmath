@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from .common import (
-    Columns, ImportFailure, Statement, money, optional_decimal, parse_decimal, parse_time, text,
+    Columns, ImportFailure, Statement, money, optional_decimal, parse_decimal, parse_time, say, text,
 )
 
 ASSETS = {"stocks": "stock", "stock": "stock", "etf": "etf", "etfs": "etf",
@@ -33,7 +33,9 @@ def load(path: Path, sheets: dict[str, list[tuple[Any, ...]]]) -> Statement:
                 except ImportFailure as error:
                     statement.skip(number, f"{name}: {error}", important=True)
     if "dividends" not in sheets:
-        statement.warn("Výpis nemá hárok Dividends, dividendy sa nenačítali")
+        statement.warn(say(
+            "Výpis nemá hárok Dividends, dividendy sa nenačítali",
+            "The statement has no Dividends sheet, dividends were not loaded"))
     return statement
 
 
@@ -58,7 +60,8 @@ def _closed(statement: Statement, columns: Columns, row: tuple[Any, ...]) -> Non
         )
         return
     if kind not in ASSETS:
-        raise ImportFailure(f"pozícia {position}: neznámy druh {kind!r}")
+        raise ImportFailure(say(
+            f"pozícia {position}: neznámy druh {kind!r}", f"position {position}: unknown type {kind!r}"))
     amount = parse_decimal(columns.require(row, "Amount"))
     statement.add(
         "closed_position", closed, event_id=position, asset=ASSETS[kind],
@@ -93,4 +96,6 @@ def _activity(statement: Statement, columns: Columns, row: tuple[Any, ...]) -> N
             name=kind,
         )
     elif "staking" in lowered or "airdrop" in lowered:
-        statement.warn("Výpis obsahuje staking alebo airdrop kryptoaktív, posúď ich ručne")
+        raise ImportFailure(say(
+            f"{kind}: staking alebo airdrop kryptoaktív posúď ručne",
+            f"{kind}: assess crypto staking or airdrop manually"))

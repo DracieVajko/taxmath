@@ -11,7 +11,7 @@ fn sample(name: &str) -> PathBuf {
 fn demo_statements_give_hand_calculated_result() {
     let xlsx = std::env::temp_dir().join(format!("taxmath-{}.xlsx", std::process::id()));
     let output = Command::new(env!("CARGO_BIN_EXE_taxmath-cli"))
-        .args(["--year", "2026", "--other-base", "20000", "--json", "--rates"])
+        .args(["--lang", "sk", "--year", "2026", "--other-base", "20000", "--json", "--rates"])
         .arg(sample("DEMO-kurzy.csv"))
         .arg("--xlsx")
         .arg(&xlsx)
@@ -41,11 +41,25 @@ fn demo_statements_give_hand_calculated_result() {
 #[test]
 fn incomplete_history_exits_with_error() {
     let output = Command::new(env!("CARGO_BIN_EXE_taxmath-cli"))
-        .arg("--year")
-        .arg("2026")
+        .args(["--lang", "sk", "--year", "2026"])
         .arg(sample("DEMO-ibkr.csv"))
         .output()
         .unwrap();
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stdout).contains("chýba kurz USD"));
+}
+
+#[test]
+fn english_output_has_no_slovak_errors() {
+    let output = Command::new(env!("CARGO_BIN_EXE_taxmath-cli"))
+        .args(["--lang", "en", "--year", "2026"])
+        .arg(sample("DEMO-ibkr.csv"))
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&output.stdout).into_owned();
+    assert!(text.contains("missing exchange rate USD"), "{text}");
+    // Miesta v tlačive ostávajú slovenské, samotné tlačivo inú verziu nemá.
+    let messages = text.lines().filter(|line| !line.starts_with(['P', 'T', 'r']));
+    let slovak = |line: &str| line.chars().any(|c| "áäčďéíľňóôŕšťúýž".contains(c));
+    assert_eq!(messages.filter(|line| slovak(line)).count(), 0, "{text}");
 }

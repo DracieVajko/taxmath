@@ -79,7 +79,8 @@ impl Inventory {
 
     pub fn split(&mut self, ratio: Decimal) {
         for lot in &mut self.lots {
-            lot.quantity *= ratio;
+            // Pretečenie by znamenalo nezmyselný pomer; počet kusov vtedy ostáva.
+            lot.quantity = lot.quantity.checked_mul(ratio).unwrap_or(lot.quantity);
         }
     }
 

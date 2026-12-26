@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=TaxMath
+GenericName=Investment tax calculator
+Comment=Slovak tax on investments
+Comment[sk]=Daň z investícií
+Exec=taxmath %F
+Icon=taxmath
+Terminal=false
+StartupNotify=true
+StartupWMClass=taxmath
+Categories=Office;Finance;
