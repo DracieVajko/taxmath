@@ -809,6 +809,7 @@ mod tests {
         dir
     }
 
+    #[cfg(windows)]
     fn test_dirs(root: &Path) -> Dirs {
         Dirs { home: root.join("home"), config_root: root.join("config"), data_root: root.join("data") }
     }
