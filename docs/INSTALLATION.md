@@ -1,151 +1,94 @@
-# Installation
+# Inštalácia / Installation
 
-TaxMath runs locally on your computer. You need Rust and Python; no database or
-cloud account is required.
+## Slovensky
 
-## Requirements
+### Windows
 
-- Rust 1.92 or newer ([rustup.rs](https://rustup.rs)) with Cargo
-- Python 3.11 or newer
-- Windows, Linux or macOS desktop session
+1. Stiahni `TaxMath-windows-x64.zip` zo stránky [Releases](https://github.com/DracieVajko/taxmath/releases).
+2. Klikni naň pravým tlačidlom, zvoľ **Extrahovať všetko** a vyber priečinok, kde má aplikácia zostať.
+3. Spusti `taxmath.exe`.
 
-## 1. Get the source
+Program nemá platený podpis, preto sa môže ukázať okno SmartScreen. Ak súbor pochádza zo stránky vyššie,
+zvoľ **Ďalšie informácie** a **Napriek tomu spustiť**. Aplikácia sa po prvom spustení pridá do ponuky Štart.
+
+### macOS
+
+1. Stiahni `TaxMath-macos-arm64.tar.gz` (Apple Silicon) alebo `TaxMath-macos-x64.tar.gz` (Intel) a rozbaľ ho.
+2. Presuň `TaxMath.app` do priečinka Aplikácie.
+3. Aplikácia nie je notarizovaná. Keď ju systém pri prvom otvorení zastaví, povoľ ju v
+   **Nastavenia systému → Súkromie a bezpečnosť → Napriek tomu otvoriť**.
+
+### Linux
 
 ```bash
-git clone https://github.com/DracieVajko/taxmath.git
-cd taxmath
+tar -xzf TaxMath-linux-x64.tar.gz
+./TaxMath/taxmath
 ```
 
-## 2. Create the Python environment
+Treba grafické prostredie s OpenGL. Zostavené na Ubuntu 22.04, na starších systémoch nemusí fungovať.
 
-The importers, Excel export, ECB rate download and assistant bridge live in
-`python/`. The Rust core runs them with the interpreter found in `python/.venv`.
+### Overenie súboru
 
-Windows (PowerShell):
+Pri vydaní je súbor `SHA256SUMS`. Hodnota sa musí zhodovať s výsledkom príkazu:
 
 ```powershell
-cd python
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-cd ..
+Get-FileHash TaxMath-windows-x64.zip
 ```
-
-Linux / macOS:
 
 ```bash
-cd python
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-cd ..
+sha256sum -c --ignore-missing SHA256SUMS      # macOS: shasum -a 256 SÚBOR
 ```
 
-Optional, for running tests: `.venv/Scripts/python -m pip install pytest`
-(`.venv/bin/python` on Linux/macOS).
+### Aktualizácia
 
-## 3. Run the desktop app
+**Nastavenia → Aktualizácie → Skontrolovať teraz**. Aplikácia stiahne nové vydanie, overí jeho SHA-256 a až potom
+vymení svoje súbory. Vlastné projekty v tom istom priečinku nechá na mieste. Dá sa zapnúť aj kontrola raz denne;
+tá iba oznámi novú verziu. Priečinok s aplikáciou musí byť zapisovateľný.
+
+### Odinštalovanie
+
+V **Nastavenia → Systém a spustenie** vypni obe voľby a zmaž priečinok aplikácie. Nastavenia, záznam o behu a stiahnuté
+kurzy sú v priečinkoch uvedených nižšie.
+
+## English
+
+Download the archive for your system from [Releases](https://github.com/DracieVajko/taxmath/releases), unpack it to a
+folder you can write to and start `taxmath.exe`, `TaxMath.app` or `./TaxMath/taxmath`. The files are not signed with a
+paid certificate, so Windows SmartScreen or macOS Gatekeeper warns on the first start. Compare the file with `SHA256SUMS`
+if you want to be sure. Updating: **Settings → Updates**. The download is verified against its SHA-256 before anything
+is replaced. To build it yourself, follow the [README](../README.md#build-from-source).
+
+## Files the app creates
+
+| | Windows | Linux | macOS |
+| --- | --- | --- | --- |
+| Start menu entry | `%APPDATA%\Microsoft\Windows\Start Menu\Programs\TaxMath.lnk` | `~/.local/share/applications/taxmath.desktop` and an icon | the `.app` itself |
+| Start at sign-in (off by default) | the same path with `Startup\TaxMath.lnk` | `~/.config/autostart/taxmath.desktop` | `~/Library/LaunchAgents/com.taxmath.app.plist` |
+| Preferences | `%APPDATA%\TaxMath\` | `~/.config/taxmath/` | `~/Library/Application Support/TaxMath/` |
+| Rates and log | `%LOCALAPPDATA%\TaxMath\` | `~/.local/share/taxmath/` | `~/Library/Application Support/TaxMath/` |
+
+A build from source registers itself only when it is a release build. `TAXMATH_NO_SYSTEM_INTEGRATION=1` turns the automatic
+registration off. The same can be done without a window:
 
 ```bash
-cargo run --release -p taxmath-gui
+taxmath --integration-status
+taxmath --install-integration [--start-at-login]
+taxmath --remove-integration
 ```
 
-Try it with the bundled synthetic demo project (all names and amounts are
-invented):
-
-```bash
-cargo run --release -p taxmath-gui -- samples/DEMO-projekt.json
-```
-
-The first release build takes a few minutes. The debug binary is written to
-`target/debug/taxmath.exe` (`target/debug/taxmath` on Linux/macOS).
-
-## 4. Run the command line
-
-```bash
-cargo run --release -p taxmath-cli -- --year 2026 --rates eurofxref-hist.csv \
-  --xlsx podklady.xlsx statement.pdf
-```
-
-Useful flags:
-
-- `--project FILE` – load a saved GUI project
-- `--log-level error|warn|info|debug|trace`
-- `--json` – print the complete report as JSON
-- `--xlsx FILE` – save supporting worksheets
-
-The CLI exits with an error when required data is missing, so it can be used
-in scripts.
-
-## 5. Exchange rates
-
-Download the ECB history CSV (`eurofxref-hist.csv`) either:
-
-- in the app: **Statements → Download from ECB**, or
-- from the command line: `python/run_rates.py eurofxref-hist.csv`.
-
-The app only contacts the ECB when you click that button. The downloaded file
-is stored next to your project or wherever you choose.
-
-## Find TaxMath in system search (and start at sign-in)
-
-A release build registers itself in the system search on first start, so you
-can type **TaxMath** into the Windows Start search, Spotlight (macOS) or your
-Linux app launcher and open the app directly. Both entries can be changed in
-the app under **Settings → System and startup**; the panel shows the real
-on-disk state and the exact file paths. Sign-in start is **off** by default.
-
-| System | Search entry | Sign-in entry |
-| --- | --- | --- |
-| Windows | `%APPDATA%\Microsoft\Windows\Start Menu\Programs\TaxMath.lnk` | `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\TaxMath.lnk` |
-| Linux | `~/.local/share/applications/taxmath.desktop` (+ icon in `~/.local/share/icons/hicolor/`) | `~/.config/autostart/taxmath.desktop` |
-| macOS | `~/Applications/TaxMath.app` generated when running a bare binary; a real `.app` bundle is indexed by Spotlight itself | `~/Library/LaunchAgents/com.taxmath.app.plist` |
-
-Notes:
-
-- The entries are plain files (no registry entries). You may delete them by
-  hand — for example the Windows Startup folder, or Task Manager's Startup
-  tab. On the next app start the toggles follow the real state: a deleted
-  sign-in entry is **not** recreated silently, while a search entry pointing
-  at an old copy (after you move the exe) is refreshed to the new path.
-- Choices are per user, stored outside any project: Windows
-  `%APPDATA%\TaxMath\integration.json`, Linux `~/.config/taxmath/integration.json`,
-  macOS `~/Library/Application Support/TaxMath/integration.json`.
-- Debug builds never auto-register; use the toggles or the flags below.
-- Set `TAXMATH_NO_SYSTEM_INTEGRATION=1` to skip the first-start registration
-  entirely (manual toggles and explicit flags still work).
-
-Headless equivalents (both binaries):
-
-```bash
-taxmath --install-integration              # register in system search
-taxmath --install-integration --start-at-login
-taxmath --integration-status               # paths + current state
-taxmath --remove-integration               # unregister + sign-in off
-```
-
-On Windows the GUI binary is a GUI-subsystem app: from PowerShell use
-`Start-Process .\taxmath.exe -ArgumentList '--install-integration' -Wait`
-so the command finishes before the script continues; `taxmath-cli` with the
-same flags registers the CLI binary instead of the GUI.
+On Windows `taxmath.exe` has no console; use `Start-Process .\taxmath.exe -ArgumentList '--install-integration' -Wait`.
 
 ## Environment variables
 
 | Variable | Meaning |
 | --- | --- |
-| `TAXMATH_PYTHON` | Python interpreter used for the helper scripts |
-| `TAXMATH_PYTHON_DIR` | Folder containing `run_import.py` etc. |
-| `TAXMATH_API_KEY` | Assistant API key (alternative to the session field) |
-| `OPENAI_API_KEY` | Fallback API key for the assistant |
-| `TAXMATH_NO_SYSTEM_INTEGRATION` | Skip automatic registration in system search / sign-in start |
+| `TAXMATH_PYTHON` | Python used for the statement readers |
+| `TAXMATH_PYTHON_DIR` | folder with `run_import.py` |
+| `TAXMATH_API_KEY`, `OPENAI_API_KEY` | key for the assistant |
+| `TAXMATH_NO_SYSTEM_INTEGRATION` | no automatic registration in system search |
 
-## Troubleshooting
+## When something does not work
 
-- **"chýba balík openpyxl" / missing module** – run the helper with the venv
-  created in step 2, or set `TAXMATH_PYTHON` to that interpreter.
-- **"súbor nie je v kódovaní UTF-8"** – save CSV exports as UTF-8.
-- **Exchange rates missing** – download the ECB file and load it in
-  **Statements → Load file**.
-- **Logs** – the app writes `logs/taxmath.log` inside the working directory.
-  Set the level in **Settings → Logging and diagnostics** or with
-  `--log-level`.
-- **Reset project** – a project is a single JSON file; open or replace it in
-  the header. Keep private projects out of public repositories.
+- **Import says that Python or a package is missing**: this concerns builds from source; create `python/.venv` as in the README.
+  In a downloaded release the `python` folder has to stay next to the program.
+- **Anything else**: **Settings → When something does not work → Copy the log**. Read it before sending it to anyone.

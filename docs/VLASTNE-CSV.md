@@ -1,6 +1,6 @@
 # Vlastné CSV alebo Excel
 
-Použi ho pre brokera bez priameho importu, pre kryptoburzy a na doplnenie chýbajúcich záznamov. Kódovanie UTF-8, desatinná bodka, jeden riadok na operáciu. Vzor je `samples/DEMO-vlastne.csv`.
+Použi ho pre brokera bez priameho importu, pre kryptoburzy a na doplnenie chýbajúcich záznamov. Kódovanie UTF-8, jeden riadok na operáciu. Desatinné číslo píš s bodkou (`1234.56`); zápis ako `1,234` aplikácia odmietne, lebo môže znamenať 1,234 aj 1234. Vzor je `samples/DEMO-vlastne.csv`.
 
 Rovnaké stĺpce môžeš dať aj do `.xlsx`: aplikácia prejde hárky a použije prvý, ktorý má hlavičku nižšie (úvodné riadky s názvom výpisu nevadia).
 

@@ -1,175 +1,117 @@
 # TaxMath
 
+[![CI](https://github.com/DracieVajko/taxmath/actions/workflows/ci.yml/badge.svg)](https://github.com/DracieVajko/taxmath/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Local desktop tool for **investment tax math** — imports broker statements,
-matches purchase lots, converts currencies with ECB rates, computes tax and
-health-insurance estimates and prepares supporting worksheets and Slovak type B
-return lines. Rust core and GUI (egui), Python importers/exporters.
+Vypočíta slovenskú daň z investícií z výpisov brokerov a pripraví podklady k priznaniu.
+Všetko beží v tvojom počítači. *(English below.)*
 
-> ## ⚠️ Experimental software — not tax advice
->
-> This project is experimental and provided **as is**, without warranty.
-> Only the **Slovak resident (SK) rules** are implemented and partly verified.
-> Other countries shown in the app are **AI-assisted research notes only** —
-> they may be incomplete, outdated or wrong. Nothing in this repository is
-> legal or tax advice. Always verify the result against the law, official
-> guidance or a qualified tax adviser before filing.
->
-> Imported data stays local. The app has no telemetry.
+![Výsledok](docs/screenshots/03-vysledok.png)
 
-## Screenshots
+> **Experimentálny nástroj, nie daňové poradenstvo.** Počíta iba pre daňového rezidenta SR,
+> za roky 2025 a 2026. Výsledok pred podaním skontroluj podľa zákona alebo s poradcom.
 
-All screenshots use the bundled **synthetic demo project** (invented names and
-amounts), not real user data.
+## Stiahnutie
 
-| Result | Statements |
+Na stránke [Releases](https://github.com/DracieVajko/taxmath/releases) si vyber súbor pre svoj systém,
+rozbaľ ho a spusti TaxMath. Nič iné netreba inštalovať. Ak tam ešte žiadne vydanie nie je, dá sa aplikácia
+[zostaviť zo zdrojov](#build-from-source).
+
+| Systém | Súbor |
 | --- | --- |
-| ![Result](docs/screenshots/01-result.png) | ![Statements](docs/screenshots/02-statements.png) |
+| Windows 10 a 11 | `TaxMath-windows-x64.zip` |
+| Linux (x64) | `TaxMath-linux-x64.tar.gz` |
+| macOS, Apple Silicon | `TaxMath-macos-arm64.tar.gz` |
+| macOS, Intel | `TaxMath-macos-x64.tar.gz` |
 
-| Instruments | Settings |
-| --- | --- |
-| ![Instruments](docs/screenshots/03-instruments.png) | ![Settings](docs/screenshots/04-settings.png) |
+Programy nie sú podpísané plateným certifikátom, systém preto pri prvom spustení zobrazí upozornenie.
+Čo s ním a ako si overiť súbor, je v [návode na inštaláciu](docs/INSTALLATION.md).
 
-| Assistant | How to file |
-| --- | --- |
-| ![Assistant](docs/screenshots/05-assistant.png) | ![How to file](docs/screenshots/06-how-to-file.png) |
+## Ako to funguje
 
-## Features
+1. **Výpisy**: pridaj súbory od brokera, prípadne jedným klikom stiahni kurzy ECB.
+2. **Kontrola**: vyrieš chyby, doplň svoje údaje a pozri zaradenie papierov.
+3. **Výsledok**: daň, odhad zdravotného poistenia a z čoho sa skladajú.
+4. **Podanie**: riadky priznania typu B, termíny a podklady do Excelu.
 
-- **Broker imports** (no manual retyping):
-  - Trading 212 — PDF Activity Statement and PDF Transactions Statement,
-    plus Invest CSV and CFD CSV
-  - eToro Account Statement `.xlsx`
-  - XTB history export `.xlsx`
-  - Interactive Brokers Activity Statement `.csv` (English)
-  - custom CSV / XLSX with a simple documented header
-- **Strict parsing** — unknown columns or rows never disappear silently; they
-  are reported as errors and the result is marked incomplete.
-- **Tax core (SK)** — FIFO or weighted average, more-than-one-year test
-  (calendar dates), 19/25/30/35 % brackets with other income, 7 %/10 %
-  dividend rates with per-country credit (max 15 % treaty cap, capped by
-  Slovak tax), 500 € annual securities exemption, 16 % health-insurance
-  estimate, crypto and derivatives buckets, stock splits, ECB daily or annual
-  average FX conversion.
-- **Instruments** — manual overrides per ISIN (type, regulated market, country)
-  with suggestions and bulk marking; corrections are remembered.
-- **Experimental countries** — research summaries for 33 countries in
-  `docs/research/` and in **Settings → Country and rules**. Calculation for
-  non-SK residencies is intentionally not enabled; only research is shown.
-- **Assistant (optional, BYO endpoint)** — connect an OpenAI-compatible
-  endpoint (OpenAI, Unsloth `http://localhost:8000/v1`, local server) and ask
-  questions using your documents and the computed result. Non-local endpoints
-  require HTTPS. The API key is kept for the session only or read from
-  `TAXMATH_API_KEY` / `OPENAI_API_KEY`; it is never saved to the project.
-- **Excel export** — supporting worksheets (summary, return lines, disposals,
-  dividends, per-country credit, warnings); text from statements is escaped so
-  it cannot run as a formula.
-- **Update from GitHub** button in the header — downloads the latest repo files and keeps personal data untouched; restart the app after updating.
-- **Findable in system search** — a release build registers itself so typing "TaxMath" in the Windows Start search, Spotlight or a Linux launcher opens the app; optional start-at-sign-in (off by default) in **Settings → System and startup**. Entries are plain removable files, no registry pollution; see [docs/INSTALLATION.md](docs/INSTALLATION.md).
-- **Dark/light theme**, **English/Slovak UI** (English default), **file logs**
-  in `logs/taxmath.log` and a diagnostics panel.
-- **Privacy** — all data stays in local files; see [docs/PRIVACY.md](docs/PRIVACY.md).
+Podrobne v [návode na používanie](docs/NAVOD.md). Na vyskúšanie je v aplikácii ukážka s vymyslenými údajmi.
 
-## Installation
+| Výpisy | Kontrola | Podanie |
+| --- | --- | --- |
+| ![Výpisy](docs/screenshots/01-vypisy.png) | ![Kontrola](docs/screenshots/02-kontrola.png) | ![Podanie](docs/screenshots/04-podanie.png) |
 
-Requirements: Rust 1.92+ (Cargo) and Python 3.11+.
+---
+
+## English
+
+TaxMath calculates Slovak tax on investments from broker statements and prepares the numbers for the
+type B return. It is experimental, not tax advice, and covers only Slovak tax residents for 2025 and 2026.
+The app is available in Slovak and English.
+
+**Install:** download the archive for your system from [Releases](https://github.com/DracieVajko/taxmath/releases),
+unpack it and start TaxMath. See [installation](docs/INSTALLATION.md) and the [user manual](docs/USER_MANUAL.md).
+
+### What it reads
+
+- Trading 212: PDF Activity and Transactions Statement, Invest CSV, CFD CSV
+- eToro: Account Statement `.xlsx`
+- XTB: history export `.xlsx`
+- Interactive Brokers: Activity Statement `.csv` in English
+- anything else through a [simple CSV or XLSX](docs/VLASTNE-CSV.md)
+
+Rows it does not understand are reported as errors, never silently skipped.
+
+### What it calculates
+
+- FIFO or weighted average, each purchase and sale converted at the ECB rate of its own day
+- the exemption after one year of holding on a regulated market and the yearly exemption of 500 €
+- progressive rates on top of other income, 19 % on interest, 7 % or 10 % on dividends with a credit for foreign tax
+- crypto and derivatives as separate types of income, stock splits
+- an estimate of health insurance and the duty to file
+
+The rules, their sources and open questions are in [docs/PRAVIDLA.md](docs/PRAVIDLA.md) (Slovak).
+Notes on 33 other countries in [docs/research](docs/research/README.md) are unverified AI-assisted research;
+the app never calculates tax from them.
+
+### Command line
+
+```bash
+taxmath-cli --lang en --year 2026 --download-rates --xlsx summary.xlsx statement.pdf
+```
+
+It exits with an error when required data is missing. `taxmath-cli --help` lists all options.
+
+### Build from source
+
+Rust 1.92 or newer and Python 3.11 or newer:
 
 ```bash
 git clone https://github.com/DracieVajko/taxmath.git
 cd taxmath
-
-# Python environment (Windows PowerShell)
-cd python
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-cd ..
-
-# Run desktop app
+python -m venv python/.venv
+python/.venv/Scripts/python -m pip install -r python/requirements-dev.txt   # .venv/bin/python elsewhere
 cargo run --release -p taxmath-gui
 ```
 
-Linux/macOS: use `python3` and `.venv/bin/python`.
-
-Try the synthetic demo:
-
-```bash
-cargo run --release -p taxmath-gui -- samples/DEMO-projekt.json
-```
-
-More details: [docs/INSTALLATION.md](docs/INSTALLATION.md).
-
-## Command line
-
-```bash
-cargo run --release -p taxmath-cli -- --year 2026 \
-  --rates eurofxref-hist.csv --xlsx podklady.xlsx statement.pdf
-```
-
-Flags: `--project FILE`, `--json`, `--other-base EUR`, `--dividends-2024`,
-`--log-level error|warn|info|debug|trace`. The CLI exits with an error when
-required data is missing. See `--help`. Both binaries also accept
-`--install-integration [--start-at-login]`, `--remove-integration` and
-`--integration-status` to manage system-search registration.
-
-## Usage
-
-1. Open **Statements** and add broker files (or drop them into the window).
-2. Download ECB rates (**Download from ECB**) or load `eurofxref-hist.csv`.
-3. Check **Instruments** — approve suggestions or override ETF/ETC type,
-   regulated market and country.
-4. Fill in **Settings** — year, residency (SK calculates), taxpayer status,
-   other income tax base, health insurance, dividend/ETF treatment, cost/FX
-   method.
-5. Read **Result** — tax, health estimate, filing threshold, buckets, review
-   warnings, return lines, disposals.
-6. Use **How to file** for deadlines and next steps. The app never submits a
-   return.
-
-Full guide: [docs/USER_MANUAL.md](docs/USER_MANUAL.md).
-
-## Supported countries and rules
-
-- **Slovakia (SK)** — implemented and tested (`crates/core/src/sk.rs`,
-  `crates/core/rules/sk-2025.toml`, `sk-2026.toml`). See
-  [docs/PRAVIDLA.md](docs/PRAVIDLA.md).
-- **Other countries** — research notes only (33 countries, AI-assisted, with
-  sources and unverified items) in [docs/research/](docs/research/) and
-  [docs/COUNTRIES.md](docs/COUNTRIES.md). The app shows them in Settings but
-  refuses to compute a non-SK tax result. Sources of the research are recorded
-  per country; treat everything there as unverified.
-
-## Project structure
-
-```
-crates/core         calculation core: model, FX, FIFO, SK rules, countries, diagnostics
-crates/core/rules   SK TOML rule tables per year + countries.json research summary
-crates/gui          desktop UI (egui/eframe), i18n catalogue, screenshots source
-crates/cli          command line
-python              broker importers, Excel export, ECB rates, assistant bridge
-samples             synthetic demo statements and project
-docs                installation, user manual, privacy, rules, research, screenshots
-```
-
-## Tests
-
 ```bash
 cargo test --workspace
-python/.venv/Scripts/python -m pytest python/tests   # or .venv/bin/python
+python/.venv/Scripts/python -m pytest python/tests
 ```
 
-## Privacy and security
+```
+crates/core    calculation, exchange rates, rules, updates, system integration
+crates/gui     the window
+crates/cli     command line
+python         statement readers, Excel export, assistant
+packaging      icons and scripts that build the downloads
+samples        invented statements and project
+```
 
-- Statements and projects contain personal financial data. Never commit them:
-  `.gitignore` excludes common exports, projects, `data/`, PDFs, logs and the
-  Python venv.
-- No telemetry. Network is used only for the ECB rate download and for the
-  optional assistant endpoint you configure.
-- The assistant key is not persisted in the project. Logs go to
-  `logs/taxmath.log` inside the working directory.
-- See [docs/PRIVACY.md](docs/PRIVACY.md) and
-  [SECURITY_AUDIT_REPORT.md](SECURITY_AUDIT_REPORT.md).
+### Privacy and security
+
+Statements stay on the computer and there is no telemetry. The app goes online only for ECB rates, for new versions
+and for the optional assistant: [docs/PRIVACY.md](docs/PRIVACY.md), [SECURITY_AUDIT_REPORT.md](SECURITY_AUDIT_REPORT.md).
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).

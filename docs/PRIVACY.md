@@ -1,39 +1,35 @@
-# Privacy and data handling
+# Súkromie / Privacy
 
-TaxMath is a local tool. It has no telemetry, no analytics and no update
-checker.
+TaxMath nemá telemetriu, účet ani server. Výpisy, projekty, Excel, stiahnuté kurzy a záznam o behu ostávajú v počítači.
 
-## What stays on your computer
+## Kedy ide na internet
 
-- Broker statements you import (PDF, CSV, XLSX).
-- Saved project JSON (transactions, overrides, settings).
-- Exchange rate CSV and exported Excel workbooks.
-- Logs in `logs/taxmath.log` inside the working directory.
+| Kedy | Kam | Čo odíde |
+| --- | --- | --- |
+| klikneš na stiahnutie kurzov | `www.ecb.europa.eu` | nič, iba sa stiahne verejný súbor |
+| klikneš na **Skontrolovať teraz** alebo zapneš dennú kontrolu | `api.github.com` | nič o tebe, iba otázka na najnovšie vydanie |
+| klikneš na **Nainštalovať** | `github.com` | nič, stiahne sa vydanie |
+| pošleš otázku asistentovi | adresa, ktorú si nastavíš | otázka, súhrn výsledku, pridané dokumenty a kľúč |
 
-Statements and projects contain personal financial data. They are deliberately
-excluded by `.gitignore`; never commit them to a public repository.
+GitHub a ECB pri tom ako každá stránka vidia IP adresu. Denná kontrola je na začiatku vypnutá. Asistent prijme iba adresu
+`https://`, výnimkou je server v tom istom počítači, a nenasleduje presmerovanie na inú adresu.
 
-## What leaves your computer
+## Kľúč asistenta
 
-1. **ECB exchange rates** – only when you click *Download from ECB* (or run
-   `run_rates.py`). It downloads
-   `https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip`.
-2. **Assistant** – only when you press *Send*. The app sends your question,
-   the text of documents you added on the Assistant screen, and a short
-   summary of the computed result to the endpoint you configured (default
-   `https://api.openai.com/v1`). The endpoint must be `https://`, or `http://`
-   only for localhost. The API key is sent in the `Authorization` header.
-   Without an external endpoint, no assistant request is made.
-3. No other network connections are made by the application.
+Drží sa iba počas behu alebo sa číta z `TAXMATH_API_KEY` či `OPENAI_API_KEY`. Neukladá sa do projektu, nastavení ani záznamu.
 
-## API key
+## Záznam o behu
 
-The assistant API key is **not saved into the project JSON**. It is kept only
-for the current run, or read from `TAXMATH_API_KEY` / `OPENAI_API_KEY`. The key
-is never written to logs. Logs record only the endpoint host and whether the
-request succeeded.
+Obsahuje názvy súborov a chybové hlásenia; hlásenie môže uviesť aj hodnotu z riadka, ktorý sa nepodarilo prečítať. Pri kopírovaní z Nastavení sa domovský priečinok nahradí
+znakom `~`. Aj tak si ho pred odoslaním prečítaj.
 
-## Removing data
+## Odstránenie
 
-Delete the project JSON, the imported statement files, exported workbooks and
-`logs/` folder. The application keeps no hidden copies elsewhere.
+Zmaž projekty, ktoré si uložil, a priečinky z tabuľky v [návode na inštaláciu](INSTALLATION.md#files-the-app-creates).
+
+---
+
+**English.** No telemetry, no account, no server. The app goes online only when you download ECB rates, check for or install
+an update (the daily check is off by default), or send a question to the assistant address you configured. Only the
+assistant receives your data: the question, the result summary, the documents you added and the key. Everything else stays
+on the computer.
