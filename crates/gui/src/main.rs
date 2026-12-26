@@ -51,6 +51,8 @@ fn main() -> eframe::Result {
         std::process::exit(code);
     }
     let project = std::env::args_os().nth(1).map(PathBuf::from);
+    // Zoznam naposledy otvorených musí platiť aj po spustení z iného priečinka.
+    let project = project.map(|path| std::path::absolute(&path).unwrap_or(path));
     let prefs = AppPrefs::load();
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("TaxMath")
