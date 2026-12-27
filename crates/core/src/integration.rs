@@ -503,14 +503,14 @@ fn create_shortcut(exe: &Path, lnk: &Path, icon: &Path) -> Result<(), String> {
         $s.Save()";
     let mut command = std::process::Command::new(system_program("WindowsPowerShell\\v1.0\\powershell.exe"));
     hide_console(&mut command);
-    let output = command
+    command
         .args(["-NoProfile", "-NonInteractive", "-Command", script])
         .env("TAXMATH_LNK_PATH", lnk)
         .env("TAXMATH_LNK_EXE", exe)
         .env("TAXMATH_LNK_DIR", working_dir)
         .env("TAXMATH_LNK_DESC", &description)
-        .env("TAXMATH_LNK_ICON", &icon_value)
-        .output()
+        .env("TAXMATH_LNK_ICON", &icon_value);
+    let output = output_within(command, std::time::Duration::from_secs(30))
         .map_err(|e| format!("powershell.exe: {e}"))?;
     if !output.status.success() {
         let detail = String::from_utf8_lossy(&output.stderr).trim().to_string();
@@ -521,6 +521,32 @@ fn create_shortcut(exe: &Path, lnk: &Path, icon: &Path) -> Result<(), String> {
         ));
     }
     Ok(())
+}
+
+/// Ako `Command::output`, ale nečaká donekonečna: keď Windows spustenie PowerShellu zablokuje,
+/// aplikácia by inak zamrzla. Po limite sa na koniec procesu nečaká, zablokovaný sa nemusí dať ukončiť.
+#[cfg(any(target_os = "windows", test))]
+fn output_within(
+    mut command: std::process::Command,
+    limit: std::time::Duration,
+) -> std::io::Result<std::process::Output> {
+    use std::process::Stdio;
+    let mut child = command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped()).spawn()?;
+    let started = std::time::Instant::now();
+    while child.try_wait()?.is_none() {
+        if started.elapsed() >= limit {
+            let _ = child.kill();
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::TimedOut,
+                pick(
+                    "Windows neodpovedá, skús reštartovať počítač",
+                    "Windows does not respond, try restarting the computer",
+                ),
+            ));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    child.wait_with_output()
 }
 
 /// Celá cesta do System32, aby sa nespustil program rovnakého mena z iného priečinka.
@@ -868,6 +894,16 @@ mod tests {
                 .contains("com.taxmath.app")
         );
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_stuck_program_does_not_block_the_app() {
+        let mut slow = std::process::Command::new(if cfg!(windows) { "ping" } else { "sleep" });
+        slow.args(if cfg!(windows) { &["-n", "20", "127.0.0.1"][..] } else { &["20"][..] });
+        let started = std::time::Instant::now();
+        let error = output_within(slow, std::time::Duration::from_millis(300)).unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::TimedOut);
+        assert!(started.elapsed().as_secs() < 10);
     }
 
     #[cfg(target_os = "windows")]

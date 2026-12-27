@@ -11,6 +11,7 @@ sa nedá zistiť zisk ani dĺžka držby. Výpisy sa môžu prekrývať, rovnak�
 | Broker | Súbor |
 | --- | --- |
 | Trading 212 | PDF Activity Statement, PDF Transactions Statement, CSV z Invest a CFD |
+| Revolut | PDF Profit and Loss Statement (zisky a straty) za celú históriu, zvlášť za každý účet |
 | eToro | Account Statement `.xlsx` |
 | XTB | export histórie `.xlsx` |
 | Interactive Brokers | Activity Statement `.csv` v angličtine |
@@ -57,4 +58,7 @@ Ukladajú sa samy.
 - obchodný majetok, inú daňovú rezidenciu, elektronické podanie
 - roky mimo 2025 a 2026
 
-Výpisy okrem PDF z Trading 212 sú overené iba na vymyslených vzorkách. Prvý výsledok porovnaj so súčtami u brokera.
+Revolut páruje predaje s nákupmi sám metódou FIFO, preto sa pri ňom nedá použiť vážený priemer. Jeho výpis obchodov
+(Account Statement) netreba: nemá ISIN ani zrazenú daň a aplikácia ho odmietne. Výkaz robo poradcu neobsahuje poplatky.
+
+Výpisy okrem PDF z Trading 212 a Revolutu sú overené iba na vymyslených vzorkách. Prvý výsledok porovnaj so súčtami u brokera.

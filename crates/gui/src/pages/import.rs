@@ -86,6 +86,7 @@ impl App {
                 titled_card(ui, tr("Čo sa dá načítať", "What can be loaded"), |ui| {
                     for (broker, formats) in [
                         ("Trading 212", "PDF, CSV"),
+                        ("Revolut", tr("PDF Profit and Loss", "Profit and Loss PDF")),
                         ("eToro", "XLSX"),
                         ("XTB", "XLSX"),
                         ("Interactive Brokers", "CSV"),

@@ -159,7 +159,7 @@ def _number(text: str) -> Decimal:
     return _euro_number(text)
 
 
-def _page_rows(page: Any) -> list[tuple[float, list[tuple[float, float, str]]]]:
+def page_rows(page: Any) -> list[tuple[float, list[tuple[float, float, str]]]]:
     height = page.get_height()
     textpage = page.get_textpage()
     chars: list[tuple[float, float, float, str]] = []
@@ -267,7 +267,7 @@ class _Reader:
             if "trading212" not in _compact(_line_text_from_page(document[0])):
                 raise ImportFailure(say("PDF nie je výpis Trading 212", "the PDF is not a Trading 212 statement"))
             for index in range(len(document)):
-                rows = _page_rows(document[index])
+                rows = page_rows(document[index])
                 self._account_from_rows(rows)
                 self._read_page(index + 1, rows)
         finally:
@@ -627,7 +627,7 @@ class _Reader:
 
 
 def _line_text_from_page(page: Any) -> str:
-    return " ".join(_line_text(cells) for _, cells in _page_rows(page)[:30])
+    return " ".join(_line_text(cells) for _, cells in page_rows(page)[:30])
 
 
 def matches(path: Path) -> bool:

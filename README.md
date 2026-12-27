@@ -54,6 +54,7 @@ unpack it and start TaxMath. See [installation](docs/INSTALLATION.md) and the [u
 ### What it reads
 
 - Trading 212: PDF Activity and Transactions Statement, Invest CSV, CFD CSV
+- Revolut: PDF Profit and Loss Statement of each account
 - eToro: Account Statement `.xlsx`
 - XTB: history export `.xlsx`
 - Interactive Brokers: Activity Statement `.csv` in English

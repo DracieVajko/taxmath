@@ -255,3 +255,62 @@ def test_xml_bomb_in_workbook_is_refused(tmp_path):
             target.writestr(item, bomb if item == "xl/workbook.xml" else source.read(item))
     with pytest.raises(ImportFailure):
         load(path)
+
+
+REVOLUT = """USD Profit and Loss Statement Sells Summary
+Revolut Securities Europe UAB
+Other Transactions US$0
+Sells
+Date acquired Date sold Symbol Security name ISIN Country Quantity Cost basis Gross proceeds Gross PnL Fees
+2025-01-02 2025-03-04 AAPL Apple US0378331005 US 1.5 US$1,300 US$1,350.50 US$50.50 US$2.10
+€1,250 €1,290 €40 €2
+Rate: 0.96 Rate: 0.95
+2025-01-02 2025-03-04 VUSA Vanguard S&P 500 UCITS ETF (Dist) IE00B3XXRP09 IE 2 US$20 US$15 -US$5 US$0
+Total US$1,320 US$1,365.50 US$45.50 US$2.10
+USD Profit and Loss Statement
+Other income & fees
+2025-05-15 AAPL Apple dividend US0378331005 US US$10 US$1.50 US$8.50
+2025-05-16 840400 Allianz dividend DE0008404005 DE US$2 - US$2
+Total US$12 US$1.50 US$10.50
+Glossary
+Unprocessed Positions
+"""
+
+
+def revolut(content):
+    from taxmath_import import revolut as reader
+
+    assert reader.matches(content)
+    return reader.load(Path("revolut.pdf"), content)
+
+
+def test_revolut_sales_and_dividends():
+    statement = revolut(REVOLUT)
+    assert statement.skipped == []
+    apple, fund, dividend, untaxed = statement.events
+    assert (apple["opened"], apple["time"]) == ("2025-01-02T00:00:00", "2025-03-04T00:00:00")
+    assert (apple["cost"], apple["proceeds"]) == (
+        {"amount": "1300", "currency": "USD"}, {"amount": "1350.5", "currency": "USD"})
+    assert apple["fees"] == [{"amount": "2.1", "currency": "USD"}]
+    assert (fund["asset"], fund["fees"]) == ("etf", [])
+    assert (dividend["name"], dividend["amount"]["amount"], dividend["tax_withheld"]["amount"]) == ("Apple", "10", "1.5")
+    assert (untaxed["country"], untaxed["tax_withheld"]) == ("DE", None)
+
+
+@pytest.mark.parametrize(("old", "new"), [
+    ("US$50.50 US$2.10", "US$90 US$2.10"),  # zisk nesedí s výnosom
+    ("Total US$1,320", "Total US$1,400"),  # súčet nesedí s riadkami
+    ("Total US$12 US$1.50 US$10.50\n", ""),
+    ("Apple dividend", "Apple custody fee"),
+    ("Other Transactions US$0", "Other Transactions US$7"),
+    ("Sells\n", "Unprocessed Positions\n"),
+    ("US$20 US$15 -US$5", "€20 €15 -€5"),  # cudzia mena v tabuľke
+])
+def test_revolut_reports_what_does_not_fit(old, new):
+    assert old in REVOLUT
+    assert any(item["important"] for item in revolut(REVOLUT.replace(old, new, 1)).skipped)
+
+
+def test_revolut_account_statement_is_refused_with_advice():
+    with pytest.raises(ImportFailure, match="Profit and Loss"):
+        revolut("Account Statement\nRevolut Securities Europe UAB\nUSD Transactions")

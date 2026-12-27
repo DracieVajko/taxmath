@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from . import etoro, generic, ibkr, trading212, trading212_pdf, xtb
+from . import etoro, generic, ibkr, revolut, trading212, trading212_pdf, xtb
 from .common import ImportFailure, Statement, read_csv, read_workbook, say
 
 
@@ -38,13 +38,16 @@ def load(path: Path) -> Statement:
     elif suffix == ".pdf":
         if trading212_pdf.matches(path):
             return trading212_pdf.load(path)
+        content = revolut.read_text(path)
+        if revolut.matches(content):
+            return revolut.load(path, content)
         raise ImportFailure(say(
-            "toto PDF nie je podporovaný výpis; z PDF sa číta iba Trading 212",
-            "this PDF is not a supported statement; only Trading 212 PDFs can be read"))
+            "toto PDF nie je podporovaný výpis; z PDF sa číta iba Trading 212 a Revolut",
+            "this PDF is not a supported statement; only Trading 212 and Revolut PDFs can be read"))
     else:
         raise ImportFailure(say(
-            f"formát {suffix or 'bez prípony'} nie je podporený, použi .csv, .xlsx alebo PDF Trading 212",
-            f"the format {suffix or 'without extension'} is not supported, use .csv, .xlsx or a Trading 212 PDF"))
+            f"formát {suffix or 'bez prípony'} nie je podporený, použi .csv, .xlsx alebo PDF z Trading 212 a Revolutu",
+            f"the format {suffix or 'without extension'} is not supported, use .csv, .xlsx or a PDF from Trading 212 or Revolut"))
     raise ImportFailure(say(
         "výpis sa nepodarilo rozpoznať; použi vlastné CSV podľa návodu",
         "the statement was not recognised; use the custom CSV described in the manual"))

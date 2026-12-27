@@ -52,5 +52,8 @@ themselves.
 - business assets, other tax residencies, electronic filing
 - years other than 2025 and 2026
 
-Statements other than the Trading 212 PDF are verified only on made-up samples. Compare the first result with the broker's
-totals.
+Revolut pairs sales with purchases itself (FIFO), so the weighted average does not apply to it. Its account statement is not
+needed: it has no ISIN or withheld tax and the app refuses it. The robo-advisor statement does not include fees.
+
+Statements other than the Trading 212 and Revolut PDFs are verified only on made-up samples. Compare the first result with
+the broker's totals.
