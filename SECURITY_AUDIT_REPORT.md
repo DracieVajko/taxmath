@@ -2,6 +2,8 @@
 
 Stav k 26. 12. 2026, verzia 0.2.0. Kontrolu robil autor zmien s pomocou nástrojov, nie nezávislý audítor.
 
+Doplnené 31. 12. 2026 (maintenance): minimálny bump závislostí v `Cargo.lock` (`zbus`/`zbus_macros` 5.19.2, `zvariant` 5.15.2, `zvariant_utils` 4.2.1) pre opraviteľné OSV nálezy; bez zmeny aplikačného kódu.
+
 ## Čo aplikácia chráni
 
 Výpisy a projekty s osobnými finančnými údajmi, kľúč asistenta a počítač, na ktorom beží. Nedôveryhodné vstupy sú výpisy,
@@ -34,6 +36,11 @@ vlastné CSV a XLSX, súbor projektu, kurzy, odpoveď asistenta a stiahnuté vyd
 | `cargo audit` | bez známej zraniteľnosti; 4 upozornenia na neudržiavané balíky (`chrono`, a iba v Linuxe `zbus_names`, `zvariant`, `zvariant_derive`), náhrada zatiaľ nie je |
 | `gitleaks` nad históriou | 0 nálezov |
 | `gitleaks` nad priečinkom | 3 nálezy, všetky v nesledovanom `python/.venv` v cudzích balíkoch |
+| `gitleaks detect --source .` (31. 12. 2026) | 0 nálezov (13 commitov) |
+| `osv-scanner -r .` (31. 12. 2026, po bumpe) | 0 Medium/High/Critical; 4 Unknown bez fixu: `chrono 0.4.46` (RUSTSEC-2026-0543), `zbus_names 4.3.5` (RUSTSEC-2026-0371), `zvariant 5.15.2` (RUSTSEC-2026-0370), `zvariant_derive 5.15.1` (RUSTSEC-2026-0372) |
+| `trivy fs --scanners vuln,secret,misconfig` v0.77.0 (31. 12. 2026) | 0 vulnerabilities / 0 secrets / 0 misconfigurations (scanovaný `Cargo.lock`; žiadne IaC config súbory) |
+| `semgrep --config auto --error` (31. 12. 2026) | 0 findings (333 rules, 153 súborov) |
+| `cargo test --workspace --locked` + `pytest python/tests -q` (31. 12. 2026) | PASS (Rust workspace zelený; 61 Python testov passed) |
 
 ## Zostávajúce riziká
 
