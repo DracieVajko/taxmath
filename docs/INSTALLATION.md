@@ -4,6 +4,11 @@
 
 ### Windows
 
+**Inštalátor:** stiahni `TaxMath-windows-x64-setup.exe` a spusti ho. Inštaluje sa iba pre teba (bez práv
+správcu) do `%LOCALAPPDATA%\Programs\TaxMath`; odinštalovať sa dá v **Nastavenia → Aplikácie**.
+
+**Prenosná verzia:**
+
 1. Stiahni `TaxMath-windows-x64.zip` zo stránky [Releases](https://github.com/DracieVajko/taxmath/releases).
 2. Klikni naň pravým tlačidlom, zvoľ **Extrahovať všetko** a vyber priečinok, kde má aplikácia zostať.
 3. Spusti `taxmath.exe`.
@@ -13,12 +18,18 @@ zvoľ **Ďalšie informácie** a **Napriek tomu spustiť**. Aplikácia sa po prv
 
 ### macOS
 
+**Obraz disku:** otvor `TaxMath-macos-arm64.dmg` (Apple Silicon) alebo `TaxMath-macos-x64.dmg` (Intel) a
+pretiahni `TaxMath.app` do priečinka Aplikácie. Alebo prenosná verzia:
+
 1. Stiahni `TaxMath-macos-arm64.tar.gz` (Apple Silicon) alebo `TaxMath-macos-x64.tar.gz` (Intel) a rozbaľ ho.
 2. Presuň `TaxMath.app` do priečinka Aplikácie.
 3. Aplikácia nie je notarizovaná. Keď ju systém pri prvom otvorení zastaví, povoľ ju v
    **Nastavenia systému → Súkromie a bezpečnosť → Napriek tomu otvoriť**.
 
 ### Linux
+
+Debian a Ubuntu (22.04 a novšie): `sudo apt install ./TaxMath-linux-x64.deb`, potom TaxMath nájdeš v ponuke.
+Novú verziu nainštaluješ rovnako; aplikácia ti iba oznámi, že vyšla. Prenosná verzia:
 
 ```bash
 tar -xzf TaxMath-linux-x64.tar.gz

@@ -72,7 +72,7 @@ impl App {
                 ui.horizontal(|ui| {
                     ui.spinner();
                     ui.label(
-                        text(tr("Čakám na odpoveď…", "Waiting for the answer…"), 13.5).color(colors().muted),
+                        text(tr("Čakám na odpoveď…", "Waiting for the answer…"), 14.0).color(colors().muted),
                     );
                 });
             }
@@ -129,10 +129,10 @@ impl App {
                             remove = Some(index);
                         }
                         ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                            ui.add(egui::Label::new(bold(&name, 13.5)).truncate());
+                            ui.add(egui::Label::new(bold(&name, 14.0)).truncate());
                             if !path.is_file() {
                                 let missing = tr("súbor sa nenašiel", "file not found");
-                                ui.label(text(missing, 12.5).color(colors().bad));
+                                ui.label(text(missing, 12.0).color(colors().bad));
                             }
                         });
                     });
@@ -159,7 +159,7 @@ impl App {
             let before = self.project.settings.agent.clone();
             let agent = &mut self.project.settings.agent;
             ui.horizontal_wrapped(|ui| {
-                ui.label(text(tr("Vyplniť pre:", "Fill in for:"), 13.5).color(colors().muted));
+                ui.label(text(tr("Vyplniť pre:", "Fill in for:"), 14.0).color(colors().muted));
                 for (name, url, model) in [
                     ("OpenAI", "https://api.openai.com/v1", "gpt-4o-mini"),
                     (
@@ -203,7 +203,7 @@ impl App {
             let url = &self.project.settings.agent.base_url;
             if !url.starts_with("https://") && !is_local(&host_of(url)) {
                 let warning = tr("Adresa musí začínať https://", "The address must start with https://");
-                label(ui, text(warning, 12.5).color(colors().bad));
+                label(ui, text(warning, 12.0).color(colors().bad));
             }
             if self.project.settings.agent != before {
                 self.dirty = true;

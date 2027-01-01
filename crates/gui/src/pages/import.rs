@@ -189,7 +189,7 @@ fn statement_card(ui: &mut Ui, statement: &Statement) -> bool {
             if wide { 270.0 } else { 96.0 },
             Layout::right_to_left(Align::Center),
             |ui| {
-                ui.add(egui::Label::new(bold(&statement.source_file, 14.5)).truncate());
+                ui.add(egui::Label::new(bold(&statement.source_file, 14.0)).truncate());
                 let mut details = vec![
                     statement.broker.clone(),
                     count(statement.events.len(), ["záznam", "záznamy", "záznamov"], ["record", "records"]),
@@ -198,7 +198,7 @@ fn statement_card(ui: &mut Ui, statement: &Statement) -> bool {
                 if let (Some(first), Some(last)) = (dates().min(), dates().max()) {
                     details.push(format!("{} – {}", day(first), day(last)));
                 }
-                label(ui, text(details.join(" · "), 13.0).color(colors().muted));
+                label(ui, text(details.join(" · "), 14.0).color(colors().muted));
                 if !wide {
                     status_chip(ui, unresolved);
                 }

@@ -19,19 +19,19 @@ pub fn heading(ui: &mut Ui, title: &str) {
 }
 
 pub fn help(ui: &mut Ui, value: &str) {
-    label(ui, text(value, 12.5).color(colors().muted));
+    label(ui, text(value, 12.0).color(colors().muted));
 }
 
 pub fn field_label(ui: &mut Ui, value: &str) {
-    label(ui, bold(value, 13.0));
+    label(ui, bold(value, 14.0));
 }
 
 /// Riadok „názov … hodnota“ s tenkou linkou.
 pub fn key_value(ui: &mut Ui, name: &str, value: &str) {
     let row = ui.horizontal(|ui| {
-        ui.label(text(name, 13.5).color(colors().muted));
+        ui.label(text(name, 14.0).color(colors().muted));
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            ui.add(egui::Label::new(bold(value, 13.5)).truncate());
+            ui.add(egui::Label::new(bold(value, 14.0)).truncate());
         });
     });
     let rect = row.response.rect;
@@ -117,7 +117,7 @@ impl Tone {
 
 pub fn chip(ui: &mut Ui, value: &str, tone: Tone) {
     let (front, back) = tone.colors();
-    let galley = ui.painter().layout_no_wrap(value.to_owned(), bold_font(12.5), front);
+    let galley = ui.painter().layout_no_wrap(value.to_owned(), bold_font(12.0), front);
     let (rect, response) = ui.allocate_exact_size(galley.size() + vec2(20.0, 8.0), Sense::hover());
     response.widget_info(|| WidgetInfo::labeled(WidgetType::Label, true, value));
     ui.painter().rect_filled(rect, CornerRadius::same(255), back);
@@ -167,7 +167,7 @@ pub fn banner(ui: &mut Ui, tone: Tone, title: &str, body: &str, action: Option<&
                             label(ui, bold(title, 14.0));
                         }
                         if !body.is_empty() {
-                            label(ui, text(body, 13.0));
+                            label(ui, text(body, 14.0));
                         }
                         if let Some(action) = action.filter(|_| !beside) {
                             ui.add_space(GAP / 2.0);
@@ -200,7 +200,7 @@ pub fn empty_state(ui: &mut Ui, icon: Icon, title: &str, body: &str, action: &st
                     colors().accent,
                 );
                 ui.add_space(GAP / 2.0);
-                ui.label(bold(title, 18.0));
+                ui.label(bold(title, 20.0));
                 ui.set_max_width(ui.available_width().min(460.0));
                 ui.add(egui::Label::new(text(body, 14.0).color(colors().muted)).wrap());
                 ui.add_space(GAP);
@@ -232,7 +232,7 @@ pub fn button_enabled(ui: &mut Ui, enabled: bool, value: &str, kind: Kind) -> Re
         Kind::Secondary => (None, c.line_strong, c.ink),
         Kind::Quiet => (Some(Color32::TRANSPARENT), Color32::TRANSPARENT, c.accent),
     };
-    let mut widget = egui::Button::new(bold(value, 13.5).color(front))
+    let mut widget = egui::Button::new(bold(value, 14.0).color(front))
         .corner_radius(CONTROL_RADIUS)
         .min_size(vec2(0.0, CONTROL_HEIGHT));
     if let Some(fill) = fill {
@@ -279,7 +279,7 @@ pub fn switch_enabled(ui: &mut Ui, enabled: bool, on: &mut bool, title: &str, de
     let front = if enabled { c.ink } else { c.muted };
     let title_text = ui.painter().layout(title.to_owned(), FontId::proportional(14.0), front, text_width);
     let help_text = (!description.is_empty()).then(|| {
-        ui.painter().layout(description.to_owned(), FontId::proportional(12.5), c.muted, text_width)
+        ui.painter().layout(description.to_owned(), FontId::proportional(12.0), c.muted, text_width)
     });
     let height = title_text.size().y + help_text.as_ref().map_or(0.0, |g| g.size().y + 2.0);
     let sense = if enabled { Sense::click() } else { Sense::hover() };
@@ -328,9 +328,9 @@ pub fn choice(ui: &mut Ui, selected: bool, title: &str, description: &str) -> bo
     let inner = (width - 52.0).max(60.0);
     let title_text = ui.painter().layout(title.to_owned(), FontId::proportional(14.0), c.ink, inner);
     let help_text = (!description.is_empty())
-        .then(|| ui.painter().layout(description.to_owned(), FontId::proportional(12.5), c.muted, inner));
+        .then(|| ui.painter().layout(description.to_owned(), FontId::proportional(12.0), c.muted, inner));
     let height = title_text.size().y + help_text.as_ref().map_or(0.0, |g| g.size().y + 2.0);
-    let (rect, response) = ui.allocate_exact_size(vec2(width, height + 18.0), Sense::click());
+    let (rect, response) = ui.allocate_exact_size(vec2(width, height + 20.0), Sense::click());
     response.widget_info(|| WidgetInfo::selected(WidgetType::RadioButton, true, selected, title));
     let how_on = ui.ctx().animate_bool(response.id, selected);
     let border = if response.hovered() { c.muted } else { c.line };
@@ -363,7 +363,7 @@ pub fn choice(ui: &mut Ui, selected: bool, title: &str, description: &str) -> bo
 pub fn segmented<T: PartialEq + Copy>(ui: &mut Ui, value: &mut T, options: &[(T, &str)]) -> bool {
     let c = colors();
     let mut changed = false;
-    let font = bold_font(13.0);
+    let font = bold_font(14.0);
     let widths: Vec<f32> = options
         .iter()
         .map(|(_, name)| ui.painter().layout_no_wrap((*name).to_owned(), font.clone(), c.ink).size().x + 28.0)
@@ -419,7 +419,7 @@ pub fn combo<T: PartialEq + Copy>(
 ) -> bool {
     let before = *value;
     let current = options.iter().find(|(option, _)| option == value).map_or("", |(_, name)| name.as_str());
-    egui::ComboBox::from_id_salt(id).selected_text(text(current, 13.5)).width(width).truncate().show_ui(
+    egui::ComboBox::from_id_salt(id).selected_text(text(current, 14.0)).width(width).truncate().show_ui(
         ui,
         |ui| {
             for (option, name) in options {
@@ -449,7 +449,7 @@ pub fn amount_field(ui: &mut Ui, title: &str, note: &str, buffer: &mut String, t
         }
         None => {
             let message = tr("Zadaj sumu, napríklad 18 500,00", "Enter an amount, for example 18 500.00");
-            label(ui, text(message, 12.5).color(colors().bad));
+            label(ui, text(message, 12.0).color(colors().bad));
         }
     }
 }
@@ -502,7 +502,7 @@ pub fn drop_zone(ui: &mut Ui, title: &str, body: &str, action: &str, compact: bo
                     paint_icon(ui.painter(), Icon::Import, rect, c.accent);
                 }
                 ui.label(bold(title, if compact { 14.5 } else { 19.0 }));
-                ui.add(egui::Label::new(text(body, 13.0).color(c.muted)).wrap());
+                ui.add(egui::Label::new(text(body, 14.0).color(c.muted)).wrap());
                 ui.add_space(GAP / 2.0);
                 button(ui, action, if compact { Kind::Secondary } else { Kind::Primary }).clicked()
             })
@@ -587,7 +587,7 @@ pub fn nav_item(ui: &mut Ui, item: &NavItem<'_>) -> bool {
                     ui.painter().text(mark_center, Align2::CENTER_CENTER, "!", bold_font(14.0), front);
                 }
                 StepState::Waiting => {
-                    ui.painter().text(mark_center, Align2::CENTER_CENTER, number, bold_font(12.5), front);
+                    ui.painter().text(mark_center, Align2::CENTER_CENTER, number, bold_font(12.0), front);
                 }
             }
         }
@@ -657,7 +657,7 @@ pub fn paint_icon(painter: &egui::Painter, icon: Icon, rect: Rect, color: Color3
         }
         Icon::Review => {
             path(&[(1.5, 4.0), (3.0, 5.5), (5.5, 2.5)]);
-            path(&[(1.5, 11.5), (3.0, 13.0), (5.5, 10.0)]);
+            path(&[(1.5, 11.5), (3.0, 14.0), (5.5, 10.0)]);
             path(&[(8.0, 4.2), (14.5, 4.2)]);
             path(&[(8.0, 11.8), (14.5, 11.8)]);
         }
@@ -669,7 +669,7 @@ pub fn paint_icon(painter: &egui::Painter, icon: Icon, rect: Rect, color: Color3
         Icon::Assistant => {
             let bubble = Rect::from_min_max(at(1.5, 2.0), at(14.5, 11.5));
             painter.rect_stroke(bubble, 3.0 * scale, stroke, StrokeKind::Middle);
-            path(&[(4.5, 11.5), (4.5, 14.5), (8.0, 11.5)]);
+            path(&[(4.5, 11.5), (4.5, 14.0), (8.0, 11.5)]);
             for x in [5.0, 8.0, 11.0] {
                 dot(x, 6.8, 0.9);
             }
@@ -698,10 +698,10 @@ pub fn paint_icon(painter: &egui::Painter, icon: Icon, rect: Rect, color: Color3
         Icon::Minus => path(&[(3.0, 8.0), (13.0, 8.0)]),
         Icon::Plus => {
             path(&[(3.0, 8.0), (13.0, 8.0)]);
-            path(&[(8.0, 3.0), (8.0, 13.0)]);
+            path(&[(8.0, 3.0), (8.0, 14.0)]);
         }
         Icon::Folder => {
-            path(&[(1.5, 13.0), (1.5, 3.0), (6.2, 3.0), (7.8, 5.0), (14.5, 5.0), (14.5, 13.0), (1.5, 13.0)])
+            path(&[(1.5, 14.0), (1.5, 3.0), (6.2, 3.0), (7.8, 5.0), (14.5, 5.0), (14.5, 14.0), (1.5, 14.0)])
         }
         Icon::Down => path(&[(4.5, 6.5), (8.0, 10.0), (11.5, 6.5)]),
     }

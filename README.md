@@ -13,16 +13,16 @@ Všetko beží v tvojom počítači. *(English below.)*
 
 ## Stiahnutie
 
-Na stránke [Releases](https://github.com/DracieVajko/taxmath/releases) si vyber súbor pre svoj systém,
-rozbaľ ho a spusti TaxMath. Nič iné netreba inštalovať. Ak tam ešte žiadne vydanie nie je, dá sa aplikácia
+Na stránke [Releases](https://github.com/DracieVajko/taxmath/releases) si vyber inštalátor pre svoj systém
+alebo prenosný archív (rozbaľ a spusti). Nič iné netreba inštalovať. Ak tam ešte žiadne vydanie nie je, dá sa aplikácia
 [zostaviť zo zdrojov](#build-from-source).
 
-| Systém | Súbor |
-| --- | --- |
-| Windows 10 a 11 | `TaxMath-windows-x64.zip` |
-| Linux (x64) | `TaxMath-linux-x64.tar.gz` |
-| macOS, Apple Silicon | `TaxMath-macos-arm64.tar.gz` |
-| macOS, Intel | `TaxMath-macos-x64.tar.gz` |
+| Systém | Inštalátor | Prenosný archív |
+| --- | --- | --- |
+| Windows 10 a 11 | `TaxMath-windows-x64-setup.exe` | `TaxMath-windows-x64.zip` |
+| Linux (x64), Debian/Ubuntu | `TaxMath-linux-x64.deb` | `TaxMath-linux-x64.tar.gz` |
+| macOS, Apple Silicon | `TaxMath-macos-arm64.dmg` | `TaxMath-macos-arm64.tar.gz` |
+| macOS, Intel | `TaxMath-macos-x64.dmg` | `TaxMath-macos-x64.tar.gz` |
 
 Programy nie sú podpísané plateným certifikátom, systém preto pri prvom spustení zobrazí upozornenie.
 Čo s ním a ako si overiť súbor, je v [návode na inštaláciu](docs/INSTALLATION.md).

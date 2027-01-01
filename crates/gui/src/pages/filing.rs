@@ -109,10 +109,10 @@ impl App {
                                 rect.center(),
                                 egui::Align2::CENTER_CENTER,
                                 index + 1,
-                                crate::theme::bold_font(12.5),
+                                crate::theme::bold_font(12.0),
                                 colors().accent,
                             );
-                            label(ui, text(step, 13.5));
+                            label(ui, text(step, 14.0));
                         });
                     }
                 });
@@ -166,12 +166,12 @@ fn lines_card(ui: &mut Ui, report: &Report) {
                 let width = if wide { 160.0 } else { 118.0 };
                 ui.allocate_ui_with_layout(vec2(width, 20.0), Layout::left_to_right(Align::Center), |ui| {
                     ui.set_min_width(width);
-                    ui.add(egui::Label::new(text(line.place, 13.0).color(colors().muted)).truncate());
+                    ui.add(egui::Label::new(text(line.place, 14.0).color(colors().muted)).truncate());
                 });
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.label(bold(value, 13.5));
+                    ui.label(bold(value, 14.0));
                     ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                        ui.add(egui::Label::new(text(line.label, 13.5)).truncate());
+                        ui.add(egui::Label::new(text(line.label, 14.0)).truncate());
                     });
                 });
             });
