@@ -3729,7 +3729,7 @@ dependencies = [
 
 [[package]]
 name = "taxmath-cli"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -3739,7 +3739,7 @@ dependencies = [
 
 [[package]]
 name = "taxmath-core"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "chrono",
  "csv",
@@ -3758,7 +3758,7 @@ dependencies = [
 
 [[package]]
 name = "taxmath-gui"
-version = "0.4.0"
+version = "0.4.1"
 dependencies = [
  "chrono",
  "eframe",

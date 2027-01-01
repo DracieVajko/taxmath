@@ -1,6 +1,6 @@
 ; Inštalátor pre Windows (Inno Setup 6).
 ; Inštaluje iba pre aktuálneho používateľa, bez práv správcu, takže funguje aj
-; aktualizácia z aplikácie. Použitie: iscc /DVersion=0.4.0 /DSource=stage\TaxMath packaging\taxmath.iss
+; aktualizácia z aplikácie. Použitie: iscc /DVersion=X.Y.Z /DSource=stage\TaxMath packaging\taxmath.iss
 
 #ifndef Version
   #error Chýba /DVersion=...
