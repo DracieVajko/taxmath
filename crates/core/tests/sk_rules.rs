@@ -174,6 +174,33 @@ fn foreign_tax_credit_is_capped_per_country() {
 }
 
 #[test]
+fn treaty_cap_depends_on_country() {
+    // Írsko 10 %: zo zrazených 15 % sa započíta 10, nie 15. SK daň 7 % = 7, teda strop je SK daň.
+    // Pri 19 % z § 7 (ETF výplata, čl. 10) je rozdiel vidieť: 19 - min(15, 10) = 9.
+    let report = run(vec![dividend("1", "IE0000000002", Asset::Etf, "100", "15")]);
+    assert_eq!(report.capital[0].credit, dec("10"));
+    assert_eq!(report.tax_capital, dec("9"));
+    assert!(report.issues.iter().any(|i| i.text.contains("IE")));
+}
+
+#[test]
+fn interest_treaty_cap_of_zero_gives_no_credit() {
+    // Dlhopis z Nemecka: úroky sa podľa zmluvy zdaňujú len v SR, zrazená daň sa nezapočíta.
+    let report = run(vec![dividend("1", "DE0000000003", Asset::Bond, "100", "10")]);
+    assert_eq!(report.capital[0].credit, dec("0"));
+    assert_eq!(report.tax_capital, dec("19"));
+}
+
+#[test]
+fn unverified_treaty_falls_back_to_paid_and_slovak_tax() {
+    // Japonsko nie je v tabuľke: zápočet = min(20, 19), žiadna odhadnutá sadzba, upozornenie.
+    let report = run(vec![dividend("1", "JP0000000004", Asset::Etf, "100", "20")]);
+    assert_eq!(report.capital[0].treaty_cap, None);
+    assert_eq!(report.capital[0].credit, dec("19"));
+    assert!(report.issues.iter().any(|i| i.text.contains("JP") && i.text.contains("§ 45")));
+}
+
+#[test]
 fn dividends_from_2024_profit_use_ten_percent() {
     let events = vec![dividend("1", "GB0000000002", Asset::Stock, "100", "0")];
     let settings = Settings { dividend_profit_year: DividendProfitYear::Profit2024, ..settings() };

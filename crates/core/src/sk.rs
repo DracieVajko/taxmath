@@ -7,16 +7,12 @@ use crate::i18n::pick;
 use crate::lots::{CostMethod, Disposal, Inventory};
 use crate::model::{Asset, Event, EventKind, Money, Statement};
 use crate::project::Overrides;
-use crate::rules::Rules;
+use crate::rules::{Rules, TreatyIncome};
 use crate::{cents, euro};
 use chrono::{Datelike, NaiveDate, Timelike};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-
-/// Strop zápočtu z hrubej dividendy. Zmluvy SR ho pri portfóliových investoroch bežne
-/// určujú na 15 % alebo menej; vyššiu zrážku treba žiadať späť v štáte zdroja.
-const TREATY_CAP: Decimal = Decimal::from_parts(15, 0, 0, false, 2);
 
 /// Predpony ISIN, pri ktorých treba ručne overiť zmluvu a nespolupracujúci štát.
 const REVIEW_COUNTRIES: [&str; 11] = ["BM", "CW", "GG", "HK", "IM", "JE", "KY", "LR", "MH", "PA", "VG"];
@@ -230,6 +226,8 @@ pub struct ForeignIncome {
     pub sk_tax: Decimal,
     pub credit: Decimal,
     pub due: Decimal,
+    /// Strop zo zmluvy ako podiel z hrubého príjmu; `None` = neoverený.
+    pub treaty_cap: Option<Decimal>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -243,6 +241,9 @@ pub struct IncomeRow {
     pub regime: &'static str,
     pub gross: Decimal,
     pub foreign_tax: Decimal,
+    /// Článok zmluvy, ktorým sa riadi strop: dividendy (čl. 10) alebo úroky (čl. 11).
+    #[serde(skip)]
+    pub treaty: TreatyIncome,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -670,11 +671,13 @@ impl<'a> Calculator<'a> {
                 if let (true, Some(tax)) = (net_of_tax, tax_withheld) {
                     gross += self.eur(tax, date);
                 }
-                self.push_income(broker, event, regime, gross, tax_withheld.as_ref());
+                let treaty =
+                    if asset == Asset::Bond { TreatyIncome::Interest } else { TreatyIncome::Dividend };
+                self.push_income(broker, event, regime, treaty, gross, tax_withheld.as_ref());
             }
             EventKind::Interest { amount, tax_withheld } if in_year => {
                 let gross = self.eur(amount, date);
-                self.push_income(broker, event, "§ 7", gross, tax_withheld.as_ref());
+                self.push_income(broker, event, "§ 7", TreatyIncome::Interest, gross, tax_withheld.as_ref());
             }
             _ => {}
         }
@@ -685,6 +688,7 @@ impl<'a> Calculator<'a> {
         broker: &str,
         event: &Event,
         regime: &'static str,
+        treaty: TreatyIncome,
         gross: Decimal,
         tax: Option<&Money>,
     ) {
@@ -715,25 +719,31 @@ impl<'a> Calculator<'a> {
             regime,
             gross,
             foreign_tax,
+            treaty,
         });
     }
 
-    /// Zápočet po štátoch: najviac zaplatená daň, zmluvný strop a slovenská daň.
-    fn by_country(&self, regime: &str, rate: Decimal) -> Vec<ForeignIncome> {
-        let mut countries: BTreeMap<&str, ForeignIncome> = BTreeMap::new();
+    /// Zápočet po štátoch (§ 45 ods. 1 ZDP): najviac zaplatená daň, strop zo zmluvy
+    /// a slovenská daň z tohto príjmu. Bez overeného stropu platia len zvyšné dve hranice.
+    fn by_country(&self, regime: &str, rate: Decimal, rules: &Rules) -> Vec<ForeignIncome> {
+        let mut countries: BTreeMap<(&str, TreatyIncome), ForeignIncome> = BTreeMap::new();
         for row in self.income.iter().filter(|row| row.regime == regime) {
-            let entry = countries.entry(&row.country).or_default();
+            let entry = countries.entry((&row.country, row.treaty)).or_default();
             entry.gross += row.gross;
             entry.foreign_tax += row.foreign_tax;
         }
         countries
             .into_iter()
-            .map(|(country, sums)| {
+            .map(|((country, kind), sums)| {
                 // Opravy a vrátenia môžu dať záporný súčet, z neho sa daň nepočíta.
                 let gross = cents(sums.gross).max(Decimal::ZERO);
                 let foreign_tax = cents(sums.foreign_tax).max(Decimal::ZERO);
                 let sk_tax = cents(gross * rate);
-                let credit = foreign_tax.min(cents(gross * TREATY_CAP)).min(sk_tax);
+                let treaty_cap = rules.treaty_cap(country, kind);
+                let mut credit = foreign_tax.min(sk_tax);
+                if let Some(cap) = treaty_cap {
+                    credit = credit.min(cents(gross * cap));
+                }
                 ForeignIncome {
                     country: country.to_owned(),
                     gross,
@@ -741,6 +751,7 @@ impl<'a> Calculator<'a> {
                     sk_tax,
                     credit,
                     due: sk_tax - credit,
+                    treaty_cap,
                 }
             })
             .collect()
@@ -796,8 +807,8 @@ impl<'a> Calculator<'a> {
             DividendProfitYear::Standard => rules.rates.dividend,
             DividendProfitYear::Profit2024 => rules.rates.dividend_profit_2024,
         };
-        let dividends = self.by_country("§ 51e", dividend_rate);
-        let capital = self.by_country("§ 7", rules.rates.capital_income);
+        let dividends = self.by_country("§ 51e", dividend_rate, rules);
+        let capital = self.by_country("§ 7", rules.rates.capital_income, rules);
         let sum = |rows: &[ForeignIncome], f: fn(&ForeignIncome) -> Decimal| -> Decimal {
             rows.iter().map(f).sum()
         };
@@ -982,22 +993,47 @@ impl<'a> Calculator<'a> {
             );
             self.issue(Severity::Review, Topic::Instruments, text);
         }
-        let excess: Vec<&str> = dividends
-            .iter()
-            .filter(|d| d.foreign_tax > cents(d.gross * TREATY_CAP) + Decimal::ONE)
-            .map(|d| d.country.as_str())
+        let all = || dividends.iter().chain(capital.iter());
+        let mut excess: Vec<String> = all()
+            .filter(|d| d.treaty_cap.is_some_and(|cap| d.foreign_tax > cents(d.gross * cap) + Decimal::ONE))
+            .map(|d| d.country.clone())
             .collect();
+        excess.sort();
+        excess.dedup();
         if !excess.is_empty() {
             let text = self.say(
                 &format!(
-                    "V štátoch {} bola zrazená daň nad 15 %. Nad zmluvnú sadzbu sa nezapočíta, \
-                     rozdiel sa žiada späť v štáte zdroja (pri USA skontroluj W-8BEN)",
+                    "V štátoch {} bola zrazená daň nad zmluvnú sadzbu. Rozdiel sa nezapočíta, \
+                     žiada sa späť v štáte zdroja (pri USA skontroluj W-8BEN)",
                     excess.join(", ")
                 ),
                 &format!(
-                    "Tax above 15 % was withheld in {}. The excess over the treaty rate is not \
-                     credited; claim it back in the source country (for the US check W-8BEN)",
+                    "Tax above the treaty rate was withheld in {}. The excess is not credited; \
+                     claim it back in the source country (for the US check W-8BEN)",
                     excess.join(", ")
+                ),
+            );
+            self.issue(Severity::Review, Topic::Instruments, text);
+        }
+        let mut unverified: Vec<String> = all()
+            .filter(|d| {
+                d.foreign_tax > Decimal::ZERO && d.country != UNKNOWN_COUNTRY && d.treaty_cap.is_none()
+            })
+            .map(|d| d.country.clone())
+            .collect();
+        unverified.sort();
+        unverified.dedup();
+        if !unverified.is_empty() {
+            let text = self.say(
+                &format!(
+                    "Pre štáty {} nie je overená zmluvná sadzba. Zápočet je len do zaplatenej \
+                     a slovenskej dane; skontroluj článok zmluvy (§ 45 ods. 1 ZDP)",
+                    unverified.join(", ")
+                ),
+                &format!(
+                    "The treaty rate for {} is not verified. The credit is limited only to the tax \
+                     paid and the Slovak tax; check the treaty article (§ 45(1) ZDP)",
+                    unverified.join(", ")
                 ),
             );
             self.issue(Severity::Review, Topic::Instruments, text);
