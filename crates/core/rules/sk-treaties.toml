@@ -1,0 +1,50 @@
+# Strop zápočtu zahraničnej dane podľa zmlúv o zamedzení dvojitého zdanenia (§ 45 ods. 1 ZDP):
+# daň zaplatená v zahraničí sa započíta najviac sumou, ktorú zmluva dovoľuje vybrať v štáte zdroja.
+#
+# Hodnoty sú sadzby pre portfóliového investora (fyzická osoba, podiel pod hranicou pre zníženú sadzbu).
+# Zdroj: Finančné riaditeľstvo SR, prehľady sadzieb podľa zmlúv (informatívne, stav 23. 6. 2022),
+# stiahnuté 1. 1. 2027:
+#   dividendy (čl. 10 zmlúv): https://www.financnasprava.sk/_img/pfsedit/Dokumenty_PFS/Obcania/Dan_z_prijmov/2022/2022.06.23_dividendy_ZZDZ.pdf
+#   úroky (čl. 11 zmlúv):     https://www.financnasprava.sk/_img/pfsedit/Dokumenty_PFS/Obcania/Dan_z_prijmov/2022/2022.06.23_uroky_ZZDZ.pdf
+# Texty samotných zmlúv neboli priamo porovnané. Chýbajúca hodnota = neoverené: zápočet je potom
+# najviac zaplatená daň a slovenská daň a výpočet pridá upozornenie na kontrolu.
+
+[US] # zmluva 1993, č. 90/1994 Z. z.
+dividend = "0.15" # tabuľka FR SR, r. 68
+interest = "0"    # tabuľka FR SR, r. 67
+
+[IE]
+dividend = "0.10" # r. 26
+interest = "0"    # r. 26
+
+[DE]
+dividend = "0.15" # r. 42
+interest = "0"    # r. 42
+
+[NL]
+dividend = "0.10" # r. 19
+interest = "0"    # r. 19
+
+[GB]
+dividend = "0.15" # r. 55
+interest = "0"    # r. 54
+
+[FR]
+dividend = "0.10" # r. 16
+interest = "0"    # r. 16
+
+[CH]
+dividend = "0.15" # r. 60, od 1. 1. 2013
+# úroky: tabuľka pri r. 59 nie je jednoznačná (5 % / oslobodenie), neoverené
+
+[CZ]
+dividend = "0.15" # r. 9, od 1. 1. 2004
+interest = "0"    # r. 9
+
+[AT]
+dividend = "0.10" # r. 48
+interest = "0"    # r. 47
+
+[LU]
+dividend = "0.15" # r. 36
+interest = "0"    # r. 36

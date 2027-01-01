@@ -4,6 +4,7 @@ use crate::i18n::pick;
 use chrono::NaiveDate;
 use rust_decimal::Decimal;
 use serde::Deserialize;
+use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Band {
@@ -37,6 +38,22 @@ pub struct Filing {
     pub lines_verified: bool,
 }
 
+/// Druh príjmu, pre ktorý zmluva určuje strop zrážkovej dane.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
+pub enum TreatyIncome {
+    #[default]
+    Dividend,
+    Interest,
+}
+
+/// Stropy zo zmluvy o zamedzení dvojitého zdanenia pre jeden štát; `None` = neoverené.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TreatyCap {
+    pub dividend: Option<Decimal>,
+    pub interest: Option<Decimal>,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct Rules {
     pub country: String,
@@ -45,6 +62,9 @@ pub struct Rules {
     pub rates: Rates,
     pub limits: Limits,
     pub filing: Filing,
+    /// Stropy zápočtu podľa zmlúv, kľúč = kód štátu ISO 3166-1 (zo `sk-treaties.toml`).
+    #[serde(skip)]
+    pub treaties: BTreeMap<String, TreatyCap>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -67,7 +87,18 @@ impl Rules {
             2026 => include_str!("../rules/sk-2026.toml"),
             _ => return Err(RulesError::UnsupportedYear(year)),
         };
-        Ok(toml::from_str(source)?)
+        let mut rules: Self = toml::from_str(source)?;
+        rules.treaties = toml::from_str(include_str!("../rules/sk-treaties.toml"))?;
+        Ok(rules)
+    }
+
+    /// Zmluvný strop zrážkovej dane ako podiel z hrubého príjmu; `None`, ak nie je overený.
+    pub fn treaty_cap(&self, country: &str, income: TreatyIncome) -> Option<Decimal> {
+        let cap = self.treaties.get(country)?;
+        match income {
+            TreatyIncome::Dividend => cap.dividend,
+            TreatyIncome::Interest => cap.interest,
+        }
     }
 
     /// Progresívna daň zo základu dane.
@@ -111,5 +142,19 @@ mod tests {
             assert_eq!(Rules::for_year(year).unwrap().year, year);
         }
         assert!(Rules::for_year(2024).is_err());
+    }
+
+    #[test]
+    fn treaty_caps_load_and_unknown_is_none() {
+        let rules = Rules::for_year(2026).unwrap();
+        let d = |c| rules.treaty_cap(c, TreatyIncome::Dividend);
+        assert_eq!(d("US"), Some("0.15".parse().unwrap()));
+        assert_eq!(d("IE"), Some("0.10".parse().unwrap()));
+        assert_eq!(rules.treaty_cap("DE", TreatyIncome::Interest), Some(Decimal::ZERO));
+        assert_eq!(rules.treaty_cap("CH", TreatyIncome::Interest), None);
+        assert_eq!(d("JP"), None);
+        for c in ["US", "IE", "DE", "NL", "GB", "FR", "CH", "CZ", "AT", "LU"] {
+            assert!(d(c).is_some(), "{c}");
+        }
     }
 }
