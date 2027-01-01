@@ -227,10 +227,10 @@ impl App {
             crate::widgets::place(ui, area, Layout::top_down(Align::Min), |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 ui.add(egui::Label::new(bold(&name, 14.0)).truncate());
-                ui.add(egui::Label::new(text(state, 12.5).color(c.muted)).truncate());
+                ui.add(egui::Label::new(text(state, 12.0).color(c.muted)).truncate());
             });
             let arrow =
-                Rect::from_center_size(egui::pos2(rect.right() - 16.0, rect.center().y), Vec2::splat(13.0));
+                Rect::from_center_size(egui::pos2(rect.right() - 16.0, rect.center().y), Vec2::splat(14.0));
             paint_icon(ui.painter(), Icon::Down, arrow, c.muted);
         }
         let response = response.on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -242,7 +242,7 @@ impl App {
                 let mut widget = egui::Button::new(title).frame(false).min_size(vec2(218.0, 32.0));
                 if !key.is_empty() {
                     widget =
-                        widget.shortcut_text(text(format!("{command}+{key}"), 12.5).color(colors().muted));
+                        widget.shortcut_text(text(format!("{command}+{key}"), 12.0).color(colors().muted));
                 }
                 ui.add_enabled(enabled, widget).clicked()
             };
@@ -271,7 +271,7 @@ impl App {
                 .collect();
             if !recent.is_empty() {
                 ui.separator();
-                ui.label(text(tr("Naposledy otvorené", "Recent"), 12.5).color(colors().muted));
+                ui.label(text(tr("Naposledy otvorené", "Recent"), 12.0).color(colors().muted));
                 for path in recent {
                     let name = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
                     if item(ui, true, &name, "") {
@@ -428,7 +428,7 @@ impl App {
                 if self.jobs.runs(Task::Import) || self.jobs.runs(Task::Export) {
                     ui.spinner();
                 }
-                ui.add(egui::Label::new(text(note, 13.0).color(colors().muted)).truncate());
+                ui.add(egui::Label::new(text(note, 14.0).color(colors().muted)).truncate());
             });
         });
     }
@@ -558,7 +558,7 @@ fn toast_card(ui: &mut Ui, toast: &Toast) -> ToastClick {
                     |ui| {
                         ui.set_width(ui.available_width());
                         ui.add_space(8.0);
-                        label(ui, RichText::new(&toast.text).size(13.5));
+                        label(ui, RichText::new(&toast.text).size(14.0));
                         let action = toast.action.as_ref().map(|action| match action {
                             ToastAction::PutBack(..) => tr("Vrátiť späť", "Undo"),
                             ToastAction::ShowFile(_) => tr("Otvoriť priečinok", "Open folder"),

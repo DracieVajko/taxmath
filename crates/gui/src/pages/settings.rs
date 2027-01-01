@@ -268,7 +268,7 @@ impl App {
 
     fn about_card(&mut self, ui: &mut Ui) {
         titled_card(ui, tr("O aplikácii", "About"), |ui| {
-            label(ui, text(format!("TaxMath {} · MIT", update::current_version()), 13.5));
+            label(ui, text(format!("TaxMath {} · MIT", update::current_version()), 14.0));
             help(
                 ui,
                 tr(

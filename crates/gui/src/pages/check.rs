@@ -440,7 +440,7 @@ impl App {
         if keys.len() > 1 && (self.only_unclear || !needle.is_empty()) {
             ui.horizontal_wrapped(|ui| {
                 let shown = count(keys.len(), ["papier", "papiere", "papierov"], ["security", "securities"]);
-                ui.label(text(trf!("Označiť {shown} ako:", "Mark {shown} as:"), 13.5).color(colors().muted));
+                ui.label(text(trf!("Označiť {shown} ako:", "Mark {shown} as:"), 14.0).color(colors().muted));
                 for asset in [Asset::Etf, Asset::Etc, Asset::Stock] {
                     if button(ui, asset_label(asset), Kind::Secondary).clicked() {
                         for key in &keys {
@@ -484,9 +484,9 @@ impl App {
                     ui.spacing_mut().item_spacing.y = 2.0;
                     ui.add(egui::Label::new(bold(&imported.name, 14.0)).truncate());
                     let note = if looks_like_fund(&imported.country, current) {
-                        text(trf!("{key} · možno fond", "{key} · may be a fund"), 12.5).color(colors().warn)
+                        text(trf!("{key} · možno fond", "{key} · may be a fund"), 12.0).color(colors().warn)
                     } else {
-                        text(key, 12.5).color(colors().muted)
+                        text(key, 12.0).color(colors().muted)
                     };
                     label(ui, note);
                 };
@@ -495,7 +495,7 @@ impl App {
                     combo(ui, "asset", 128.0, &mut asset, &options);
                     value.asset = (asset != imported.asset).then_some(asset);
                     let mut country = value.country.clone().unwrap_or_else(|| imported.country.clone());
-                    ui.label(text(tr("Štát", "Country"), 13.0).color(colors().muted));
+                    ui.label(text(tr("Štát", "Country"), 14.0).color(colors().muted));
                     let field = egui::TextEdit::singleline(&mut country)
                         .char_limit(2)
                         .desired_width(44.0)

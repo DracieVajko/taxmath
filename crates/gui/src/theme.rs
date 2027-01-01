@@ -158,8 +158,8 @@ pub fn apply(ctx: &egui::Context, palette: Palette, reduced_motion: bool) {
             (TextStyle::Heading, bold_font(24.0)),
             (TextStyle::Body, FontId::proportional(14.0)),
             (TextStyle::Button, FontId::proportional(14.0)),
-            (TextStyle::Small, FontId::proportional(12.5)),
-            (TextStyle::Monospace, FontId::monospace(12.5)),
+            (TextStyle::Small, FontId::proportional(12.0)),
+            (TextStyle::Monospace, FontId::monospace(12.0)),
         ]
         .into();
         style.animation_time = if reduced_motion { 0.0 } else { 0.14 };

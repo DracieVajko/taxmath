@@ -82,6 +82,19 @@ jobs:
           else
             tar -czf "TaxMath-$NAME.tar.gz" -C stage TaxMath
           fi
+      - name: Installer
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          case "$RUNNER_OS" in
+            Windows)
+              iscc="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+              [ -x "$iscc" ] || choco install innosetup --no-progress -y
+              "$iscc" //Qp "//DVersion=$version" "//DSource=$(cygpath -w "$PWD/stage/TaxMath")" packaging/taxmath.iss ;;
+            macOS)
+              bash packaging/dmg.sh stage/TaxMath "TaxMath-$NAME.dmg" ;;
+            Linux)
+              bash packaging/deb.sh stage/TaxMath "$version" "TaxMath-$NAME.deb" ;;
+          esac
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: TaxMath-${{ matrix.name }}
@@ -108,5 +121,6 @@ jobs:
           cd assets
           sha256sum TaxMath-* > SHA256SUMS
           cat SHA256SUMS
-          test "$(wc -l < SHA256SUMS)" -eq 4
+          # 4 archívy + inštalátor pre Windows, dva .dmg a jeden .deb
+          test "$(wc -l < SHA256SUMS)" -eq 8
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "TaxMath ${GITHUB_REF_NAME#v}" --generate-notes ./*

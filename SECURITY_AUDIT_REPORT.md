@@ -4,6 +4,13 @@ Stav k 26. 12. 2026, verzia 0.2.0. Kontrolu robil autor zmien s pomocou nástroj
 
 Doplnené 31. 12. 2026 (maintenance): minimálny bump závislostí v `Cargo.lock` (`zbus`/`zbus_macros` 5.19.2, `zvariant` 5.15.2, `zvariant_utils` 4.2.1) pre opraviteľné OSV nálezy; bez zmeny aplikačného kódu.
 
+Doplnené 1. 1. 2027 (verzia 0.4.0): `gitleaks` na celej histórii bez nálezu; `semgrep p/default` bez nálezu;
+`pip-audit` na `requirements.lock` bez nálezu; `zbus` zvýšený na 5.19.3 (RUSTSEC-2026-0752, stredná závažnosť).
+Zostávajú iba upozornenia bez dostupnej opravy: `chrono` RUSTSEC-2026-0543 a neudržiavané `zbus_names`,
+`zvariant`, `zvariant_derive` (Linux, tranzitívne cez `rfd`). Nové inštalátory: Windows inštaluje bez práv
+správcu do profilu používateľa; `.deb` do `/opt/taxmath` bez skriptov pri inštalácii a bez automatickej
+aktualizácie (aplikácia len oznámi novú verziu). Inštalátory nie sú podpísané.
+
 ## Čo aplikácia chráni
 
 Výpisy a projekty s osobnými finančnými údajmi, kľúč asistenta a počítač, na ktorom beží. Nedôveryhodné vstupy sú výpisy,

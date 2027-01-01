@@ -292,7 +292,7 @@ fn disposals(ui: &mut Ui, title: &str, rows: &[Disposal]) {
     let gain = sum(|row| row.proceeds) - sum(Disposal::expense);
     card(ui, |ui| {
         help(ui, &trf!("Zisk spolu {}", "Total profit {}", euro(gain)));
-        egui::CollapsingHeader::new(bold(format!("{title} ({})", rows.len()), 14.5))
+        egui::CollapsingHeader::new(bold(format!("{title} ({})", rows.len()), 14.0))
             .id_salt(title)
             .show_unindented(ui, |ui| {
                 ui.add_space(GAP / 2.0);
@@ -309,7 +309,7 @@ fn disposals(ui: &mut Ui, title: &str, rows: &[Disposal]) {
 
 fn disposal_table(ui: &mut Ui, rows: &[Disposal]) {
     let right = |ui: &mut Ui, value: String, color: Color32| {
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| ui.label(text(value, 13.0).color(color)));
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| ui.label(text(value, 14.0).color(color)));
     };
     egui::Frame::new().inner_margin(Margin::symmetric(0, 2)).show(ui, |ui| {
         TableBuilder::new(ui)
@@ -333,7 +333,7 @@ fn disposal_table(ui: &mut Ui, rows: &[Disposal]) {
                         if index >= 3 {
                             right(ui, title.to_owned(), colors().muted);
                         } else {
-                            ui.label(text(title, 12.5).color(colors().muted));
+                            ui.label(text(title, 12.0).color(colors().muted));
                         }
                     });
                 }
@@ -343,13 +343,13 @@ fn disposal_table(ui: &mut Ui, rows: &[Disposal]) {
                     let item = &rows[line.index()];
                     let bought = item.acquired.map_or_else(|| tr("chýba", "missing").to_owned(), day);
                     line.col(|ui| {
-                        ui.label(text(bought, 13.0));
+                        ui.label(text(bought, 14.0));
                     });
                     line.col(|ui| {
-                        ui.label(text(day(item.sold), 13.0));
+                        ui.label(text(day(item.sold), 14.0));
                     });
                     line.col(|ui| {
-                        ui.add(egui::Label::new(text(&item.name, 13.0)).truncate());
+                        ui.add(egui::Label::new(text(&item.name, 14.0)).truncate());
                     });
                     let gain = item.gain();
                     let color = if gain < Decimal::ZERO { colors().bad } else { colors().good };
